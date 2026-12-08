@@ -21,9 +21,9 @@ fn socks_credentials(info : String) -> Bytes? {
   let bytes = Buffer()
   bytes.write_byte(1)
   bytes.write_byte(user.length().to_byte())
-  bytes.write_bytes(user)
+  bytes.write_bytesview(user)
   bytes.write_byte(password.length().to_byte())
-  bytes.write_bytes(password)
+  bytes.write_bytesview(password)
   Some(bytes.to_bytes())
 }
 
@@ -53,7 +53,7 @@ fn SocksHandshake::new(
   auth : Bytes?,
 ) -> SocksHandshake raise @mttp_core.TransportError {
   let request = Buffer()
-  request.write_bytes(b"\x05\x01\x00")
+  request.write_bytesview(b"\x05\x01\x00")
   // Literals need no resolver port: RFC 1928 carries their network bytes.
   if ipv4_bytes(host) is Some(address) {
     request.write_byte(1)
@@ -72,7 +72,7 @@ fn SocksHandshake::new(
     }
     request.write_byte(3)
     request.write_byte(host.length().to_byte())
-    request.write_bytes(host)
+    request.write_bytesview(host)
   }
   request.write_byte((port >> 8).to_byte())
   request.write_byte((port & 255).to_byte())

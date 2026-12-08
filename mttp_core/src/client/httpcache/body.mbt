@@ -62,7 +62,7 @@ impl @mttp_core.BodyStream for Collected with fn read_some(self) {
           self.over = true
           self.buffer = Buffer(capacity=0)
         } else {
-          self.buffer.write_bytes(bytes)
+          self.buffer.write_bytesview(bytes)
         }
       }
     None => {

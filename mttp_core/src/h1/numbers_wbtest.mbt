@@ -108,7 +108,7 @@ test "public chunk decoder agrees with the hex core at the signed bound" {
     }
     assert_eq(parsed, expected)
     let wire = Buffer()
-    wire.write_bytes(@mttp_core.encode_utf8(text + "\r\n"))
+    wire.write_bytesview(@mttp_core.encode_utf8(text + "\r\n"))
     let decoder = ChunkedDecoder::new(Limits::default())
     let accepted = try decoder.feed(wire.to_bytes()) catch {
       ParseError(..) => false

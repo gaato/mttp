@@ -44,7 +44,7 @@ async fn read_body(body : @mttp_core.Body) -> Result[Bytes, String] {
         defer reader.close()
         let out = Buffer()
         while reader.read_some() is Some(chunk) {
-          out.write_bytes(chunk)
+          out.write_bytesview(chunk)
         }
         Ok(out.to_bytes())
       } catch {
@@ -137,7 +137,7 @@ test "a stream part containing the boundary fails before the collision is sent" 
     let sent = Buffer()
     let failure = try {
       while reader.read_some() is Some(chunk) {
-        sent.write_bytes(chunk)
+        sent.write_bytesview(chunk)
       }
       "ended"
     } catch {

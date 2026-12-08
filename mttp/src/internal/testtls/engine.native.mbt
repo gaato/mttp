@@ -89,7 +89,7 @@ extern "C" fn Engine::free(self : Engine) -> Unit = "mttp_testtls_free"
 /// A NUL-terminated copy of `path` for C.
 fn c_path(path : String) -> Bytes {
   let buffer = Buffer()
-  buffer.write_bytes(@utf8.encode(path))
+  buffer.write_bytesview(@utf8.encode(path))
   buffer.write_byte(b'\x00')
   buffer.to_bytes()
 }

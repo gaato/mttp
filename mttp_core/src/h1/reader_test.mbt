@@ -49,7 +49,7 @@ fn read_message(
           let result = chunked.feed(piece)
           for chunk in result.chunks {
             guard !chunk.is_empty() else { fail("empty chunk emitted") }
-            body.write_bytes(chunk)
+            body.write_bytesview(chunk)
           }
           rest.write_bytesview(piece[result.consumed:])
           trailers = result.trailers

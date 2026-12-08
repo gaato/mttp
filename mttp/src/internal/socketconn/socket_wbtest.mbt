@@ -244,13 +244,13 @@ async test "receive storage grows to 64 KiB and reuses it past the bound" {
     let piece = conn.read(max_len=2147483647).unwrap()
     assert_eq(piece.length(), size)
     assert_eq(socket.read_buffer.length(), size)
-    out.write_bytes(piece)
+    out.write_bytesview(piece)
   }
   let full = socket.read_buffer
-  out.write_bytes(conn.read(max_len=65537).unwrap())
+  out.write_bytesview(conn.read(max_len=65537).unwrap())
   assert_true(physical_equal(full, socket.read_buffer))
   assert_eq(socket.read_buffer.length(), 65536)
-  out.write_bytes(conn.read(max_len=65537).unwrap())
+  out.write_bytesview(conn.read(max_len=65537).unwrap())
   assert_eq(conn.read(max_len=65537), None)
   assert_eq(io.limits, [4096, 8192, 16384, 32768, 65536, 65536, 65536, 65536])
   assert_eq(out.to_bytes(), bytes)

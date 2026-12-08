@@ -45,7 +45,7 @@ fn read_frames(
         Some(Payload(bytes)) => {
           assert_true(!bytes.is_empty())
           let i = payloads.length() - 1
-          payloads[i].write_bytes(bytes)
+          payloads[i].write_bytesview(bytes)
         }
         Some(End) => ends += 1
       }

@@ -37,7 +37,7 @@ pub fn byte_chunks(bytes : Bytes) -> Array[Bytes] {
 ///   for chunks in @sim.gen_chunks(b"chunked").samples(count=20, seed=7) {
 ///     assert_true(chunks.all(chunk => !chunk.is_empty()))
 ///     let out = Buffer()
-///     chunks.each(chunk => out.write_bytes(chunk))
+///     chunks.each(chunk => out.write_bytesview(chunk))
 ///     assert_eq(out.to_bytes(), b"chunked")
 ///   }
 /// }
@@ -109,7 +109,7 @@ pub fn gen_invalid_url() -> @qc.Generator[String] {
 /// test {
 ///   @sim.check_splits(b"a\r\nb", chunks => {
 ///     let out = Buffer()
-///     chunks.each(chunk => out.write_bytes(chunk))
+///     chunks.each(chunk => out.write_bytesview(chunk))
 ///     out.to_bytes()
 ///   })
 /// }

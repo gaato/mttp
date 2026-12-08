@@ -115,7 +115,7 @@ async fn error_excerpt(
       let out = Buffer()
       while out.length() < max_error_body && reader.read_some() is Some(chunk) {
         let remaining = max_error_body - out.length()
-        out.write_bytes(chunk[:chunk.length().min(remaining)])
+        out.write_bytesview(chunk[:chunk.length().min(remaining)])
       }
       out.to_bytes()
     }

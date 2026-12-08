@@ -127,7 +127,7 @@ test "head decoding preserves fields at every split and leaves pipelined bytes" 
     let rest = Buffer()
     for chunk in chunks {
       let result = decoder.feed(chunk)
-      rest.write_bytes(chunk[result.consumed:])
+      rest.write_bytesview(chunk[result.consumed:])
     }
     let head = decoder.finish()
     (head, rest.to_bytes())

@@ -24,7 +24,7 @@ pub fn encode_head(head : FrameHead, mask? : Bytes) -> Bytes raise FrameError {
     }
   }
   if mask is Some(key) {
-    out.write_bytes(key)
+    out.write_bytesview(key)
   }
   out.to_bytes()
 }

@@ -287,7 +287,7 @@ fn read_one(
         }
         let result = chunked.feed(piece)
         for chunk in result.chunks {
-          body.write_bytes(chunk)
+          body.write_bytesview(chunk)
         }
         if result.done {
           done = true

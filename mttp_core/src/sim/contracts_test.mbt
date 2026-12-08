@@ -641,7 +641,7 @@ impl @rt.Conn for Faulty with fn read(self, max_len~) {
       .read(max_len=max_len - 1)
       .map(chunk => {
         let out = Buffer()
-        out.write_bytes(chunk)
+        out.write_bytesview(chunk)
         out.write_byte(b'!')
         out.to_bytes()
       })
@@ -1012,7 +1012,7 @@ test "split check accepts a split-invariant parser and refuses one that is not" 
     @sim.check_splits(bytes, chunks => {
       let out = Buffer()
       for chunk in chunks {
-        out.write_bytes(chunk)
+        out.write_bytesview(chunk)
       }
       out.to_bytes()
     })

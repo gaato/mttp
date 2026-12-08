@@ -94,7 +94,7 @@ pub async fn read_bounded(
         detail="body exceeds limit",
       )
     }
-    buffer.write_bytes(chunk)
+    buffer.write_bytesview(chunk)
   }
   buffer.to_bytes()
 }

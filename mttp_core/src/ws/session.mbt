@@ -461,7 +461,7 @@ async fn ConnSession::read_during_pong(
     return
   }
   let ahead = Buffer()
-  ahead.write_bytes(self.pong_read_ahead)
+  ahead.write_bytesview(self.pong_read_ahead)
   self.pong_read_ahead = b""
   defer {
     self.pong_read_ahead = if self.closing.phase is Closed {
@@ -483,7 +483,7 @@ async fn ConnSession::read_during_pong(
         }
         match self.conn.read(max_len=65536 - ahead.length()) {
           Some(bytes) => {
-            ahead.write_bytes(bytes)
+            ahead.write_bytesview(bytes)
             self.life = self.life.received(self.clock.now_unix_ms())
             self.notify()
           }

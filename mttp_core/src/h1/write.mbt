@@ -58,15 +58,15 @@ fn version_text(v : Version) -> String {
 /// octets, the inverse of the parser's decoding.
 fn head_bytes(start : String, headers : ArrayView[(String, String)]) -> Bytes {
   let buffer = Buffer()
-  buffer.write_bytes(@mttp_core.encode_utf8(start + "\r\n"))
+  buffer.write_bytesview(@mttp_core.encode_utf8(start + "\r\n"))
   for (name, value) in headers {
-    buffer.write_bytes(@mttp_core.encode_utf8(name + ": "))
+    buffer.write_bytesview(@mttp_core.encode_utf8(name + ": "))
     for c in value {
       buffer.write_byte(c.to_int().to_byte())
     }
-    buffer.write_bytes(b"\r\n")
+    buffer.write_bytesview(b"\r\n")
   }
-  buffer.write_bytes(b"\r\n")
+  buffer.write_bytesview(b"\r\n")
   buffer.to_bytes()
 }
 
@@ -207,11 +207,11 @@ pub fn write_request_head(
 /// ```
 pub fn encode_chunk(bytes : BytesView) -> Bytes {
   let buffer = Buffer()
-  buffer.write_bytes(
+  buffer.write_bytesview(
     @mttp_core.encode_utf8(bytes.length().to_string(radix=16) + "\r\n"),
   )
   buffer.write_bytesview(bytes)
-  buffer.write_bytes(b"\r\n")
+  buffer.write_bytesview(b"\r\n")
   buffer.to_bytes()
 }
 

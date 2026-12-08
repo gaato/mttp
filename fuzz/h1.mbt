@@ -50,7 +50,7 @@ fn read_message(
           let result = chunked.feed(piece)
           for chunk in result.chunks {
             guard !chunk.is_empty() else { fail("empty chunk emitted") }
-            body.write_bytes(chunk)
+            body.write_bytesview(chunk)
           }
           rest.write_bytesview(piece[result.consumed:])
           trailers = result.trailers
@@ -169,20 +169,20 @@ fn encode_body(message : Message) -> Bytes {
     Chunked => {
       let out = Buffer()
       if !message.body.is_empty() {
-        out.write_bytes(@h1.encode_chunk(message.body))
+        out.write_bytesview(@h1.encode_chunk(message.body))
       }
-      out.write_bytes(b"0\r\n")
+      out.write_bytesview(b"0\r\n")
       for field in message.trailers.iter() {
         for c in field.0 {
           out.write_byte(c.to_int().to_byte())
         }
-        out.write_bytes(b": ")
+        out.write_bytesview(b": ")
         for c in field.1 {
           out.write_byte(c.to_int().to_byte())
         }
-        out.write_bytes(b"\r\n")
+        out.write_bytesview(b"\r\n")
       }
-      out.write_bytes(b"\r\n")
+      out.write_bytesview(b"\r\n")
       out.to_bytes()
     }
     _ => b""

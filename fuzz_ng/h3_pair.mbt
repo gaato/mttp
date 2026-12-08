@@ -128,7 +128,7 @@ fn H3Pair::server_events(self : H3Pair) -> Unit {
         guard self.streams.get(stream) is Some(s) else {
           abort("DATA of a stream nobody opened")
         }
-        s.got_up.write_bytes(bytes)
+        s.got_up.write_bytesview(bytes)
         s.unread_up += bytes.length()
         check_prefix("request body", s.got_up.to_bytes(), s.sent_up.to_bytes())
       }
@@ -155,7 +155,7 @@ fn H3Pair::client_events(self : H3Pair) -> Unit {
         guard self.streams.get(stream) is Some(s) else {
           abort("DATA of a stream nobody opened")
         }
-        s.got_down.write_bytes(bytes)
+        s.got_down.write_bytesview(bytes)
         s.unread_down += bytes.length()
         check_prefix(
           "response body",
@@ -267,7 +267,7 @@ fn H3Pair::step(self : H3Pair, input : Input) -> Unit {
         self.client.push(s.id, bytes, end~) catch {
           _ => return
         }
-        s.sent_up.write_bytes(bytes)
+        s.sent_up.write_bytesview(bytes)
         if end {
           s.up_open = false
         }
@@ -293,7 +293,7 @@ fn H3Pair::step(self : H3Pair, input : Input) -> Unit {
         self.server.push(s.id, bytes, end~) catch {
           _ => return
         }
-        s.sent_down.write_bytes(bytes)
+        s.sent_down.write_bytesview(bytes)
         if end {
           s.down_open = false
         }

@@ -29,12 +29,12 @@ fn client_bytes(requests : Array[(String, Bytes)]) -> Bytes {
         _ => abort("no body")
       }
     }
-    out.write_bytes(client.output())
+    out.write_bytesview(client.output())
   }
   client.ping() catch {
     _ => ()
   }
-  out.write_bytes(client.output())
+  out.write_bytesview(client.output())
   out.to_bytes()
 }
 
@@ -54,7 +54,7 @@ fn seeds() -> Array[(String, Bytes)] {
         let seed = Buffer()
         seed.write_byte(mode.to_byte())
         seed.write_byte(piece.to_byte())
-        seed.write_bytes(transcript)
+        seed.write_bytesview(transcript)
         out.push(("h2_server", seed.to_bytes()))
       }
     }
@@ -70,7 +70,7 @@ fn seeds() -> Array[(String, Bytes)] {
     for mode in [b'\x00', b'\x01'] {
       let seed = Buffer()
       seed.write_byte(mode)
-      seed.write_bytes(program)
+      seed.write_bytesview(program)
       out.push(("h2_pair", seed.to_bytes()))
       out.push(("h3_pair", seed.to_bytes()))
     }

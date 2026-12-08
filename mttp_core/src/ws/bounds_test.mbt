@@ -24,7 +24,7 @@ fn reply_code(writes : Array[Bytes]) -> Int32 raise {
   let payload = Buffer()
   for ;; {
     match parser.next() {
-      Some(Payload(bytes)) => payload.write_bytes(bytes)
+      Some(Payload(bytes)) => payload.write_bytesview(bytes)
       Some(End) => break
       _ => fail("invalid Close reply")
     }

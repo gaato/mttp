@@ -210,7 +210,7 @@ async test "a read and a write run at the same time, and a large write arrives w
           guard server.read(max_len=65536) is Some(chunk) else {
             fail("EOF before the whole write")
           }
-          received.write_bytes(chunk)
+          received.write_bytesview(chunk)
         }
         server.write(b"done")
       })

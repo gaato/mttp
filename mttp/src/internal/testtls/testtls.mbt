@@ -269,7 +269,7 @@ pub async fn TestTls::read_until(
   delimiter : Bytes,
 ) -> Bytes? raise @mttp_core.TransportError {
   let buffer = Buffer()
-  buffer.write_bytes(self.pending)
+  buffer.write_bytesview(self.pending)
   self.pending = b""
   while true {
     let seen = buffer.to_bytes()
@@ -280,7 +280,7 @@ pub async fn TestTls::read_until(
       }
       None =>
         match self.read() {
-          Some(bytes) => buffer.write_bytes(bytes)
+          Some(bytes) => buffer.write_bytesview(bytes)
           None => {
             self.pending = seen
             return None
@@ -300,7 +300,7 @@ pub async fn TestTls::read_exactly(
   let buffer = Buffer()
   while buffer.length() < n {
     match self.read(max_len=n - buffer.length()) {
-      Some(bytes) => buffer.write_bytes(bytes)
+      Some(bytes) => buffer.write_bytesview(bytes)
       None => raise failure("EOF after \{buffer.length()} of \{n} bytes")
     }
   }
