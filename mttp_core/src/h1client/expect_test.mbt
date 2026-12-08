@@ -57,7 +57,7 @@ fn expecting(payload : Bytes) -> @mttp_core.Request {
 fn body_written(conn : RecordingConn) -> Bytes {
   let out = Buffer()
   for bytes in conn.writes[1:] {
-    out.write_bytes(bytes)
+    out.write_bytesview(bytes)
   }
   out.to_bytes()
 }

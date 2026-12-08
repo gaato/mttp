@@ -22,9 +22,12 @@ async fn main {
 
 ///|
 async fn toolchain_version() -> String {
-  let result = @shell.Cmd("moonc", ["-v"]).output(timeout_ms=30000)
-  result.check()
-  let version = (result.stdout() + result.stderr()).trim().to_owned()
+  let result = @async.with_timeout(30000, () => {
+    @process.run("moonc", ["-v"], stdout=Collect, stderr=Collect, accepted_exit_code=code => {
+      code == 0
+    })
+  })
+  let version = (result.stdout_text() + result.stderr_text()).trim().to_owned()
   guard version.has_prefix("v") && !version.contains("\n") else {
     fail("cannot read moonc version: \{version}")
   }
@@ -78,10 +81,25 @@ async fn write_output(path : String, output : String, check~ : Bool) -> Unit {
 // Use the active compiler's formatter so generated code uses the pinned
 // toolchain's canonical syntax. Stdin keeps --check read-only.
 async fn formatted(source : String) -> String {
-  let result = @shell.Cmd("moonfmt", ["-"], stdin=Text(source)).output(
-    timeout_ms=30000,
-    max_output_bytes=16 * 1024 * 1024,
-  )
-  result.check()
-  result.stdout()
+  let mut output = ""
+  @async.with_timeout(30000, () => {
+    @async.with_task_group(group => {
+      let child = @process.spawn(
+        group,
+        "moonfmt",
+        ["-"],
+        stdin=FeedFromParent,
+        stdout=Collect,
+      )
+      group.spawn_bg(() => {
+        defer child.stdin.close()
+        child.stdin.text.write(source)
+      })
+      defer child.stdout.close()
+      output = child.stdout.text.read_all()
+      let code = child.wait()
+      guard code == 0 else { fail("moonfmt exited with status \{code}") }
+    })
+  })
+  output
 }

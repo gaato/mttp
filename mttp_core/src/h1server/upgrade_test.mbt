@@ -169,11 +169,11 @@ test "handover preserves pending bytes and joins the HTTP reader before callback
       let task = h.serve_on(recording, _ => {
         switching((conn, pending, _) => {
           let out = Buffer()
-          out.write_bytes(pending)
+          out.write_bytesview(pending)
           while out.length() < payload.length() {
             let next = conn.read(max_len=1024) catch { _ => None }
             match next {
-              Some(bytes) => out.write_bytes(bytes)
+              Some(bytes) => out.write_bytesview(bytes)
               None => break
             }
           }

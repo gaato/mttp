@@ -31,8 +31,5 @@ import {
 supported_targets = "native+wasm+js"
 
 options(
-  "allow-experimental-packages": [
-    "gaato/mttp_core/driver",
-    "moonbitlang/core/async",
-  ],
+  "allow-experimental-packages": [ "gaato/mttp_core/driver" ],
 )

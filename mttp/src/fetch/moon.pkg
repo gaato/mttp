@@ -20,12 +20,3 @@ import {
 } for "wbtest"
 
 supported_targets = "js"
-
-options(
-  "allow-experimental-packages": [
-    "moonbitlang/core/async",
-    "moonbitlang/core/async/cond_var",
-    "moonbitlang/core/async/js_async",
-    "moonbitlang/core/async/semaphore",
-  ],
-)

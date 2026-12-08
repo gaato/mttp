@@ -73,8 +73,8 @@ pub(all) struct ServerChange {
 pub fn Lifecycle::new() -> Lifecycle {
   {
     phase: Running,
-    connections: @persistent.HashMap::new(),
-    background: @persistent.HashMap::new(),
+    connections: @persistent.HashMap::empty(),
+    background: @persistent.HashMap::empty(),
   }
 }
 
@@ -96,7 +96,7 @@ pub fn Lifecycle::drained(self : Lifecycle) -> Bool {
 /// that starts is cancelled at once. Accept failures are reported only
 /// while running, since stopping makes accepting fail by design.
 pub fn Lifecycle::step(self : Lifecycle, event : ServerEvent) -> ServerChange {
-  let none : @vector.Vector[ServerAction] = @vector.Vector::new()
+  let none : @vector.Vector[ServerAction] = @vector.Vector::empty()
   match event {
     Accepted(id) =>
       if self.stopping() {
@@ -106,7 +106,7 @@ pub fn Lifecycle::step(self : Lifecycle, event : ServerEvent) -> ServerChange {
         }
       } else {
         {
-          state: { ..self, connections: self.connections.add(id, false), },
+          state: { ..self, connections: self.connections.insert(id, false), },
           actions: none,
         }
       }
@@ -115,7 +115,7 @@ pub fn Lifecycle::step(self : Lifecycle, event : ServerEvent) -> ServerChange {
         return { state: self, actions: none, }
       }
       {
-        state: { ..self, connections: self.connections.add(id, busy), },
+        state: { ..self, connections: self.connections.insert(id, busy), },
         actions: if self.stopping() && !busy {
           @vector.Vector([CloseConnection(id), CancelConnection(id)])
         } else {
@@ -133,7 +133,7 @@ pub fn Lifecycle::step(self : Lifecycle, event : ServerEvent) -> ServerChange {
         { state: self, actions: @vector.Vector([CancelBackground(id)]), }
       } else {
         {
-          state: { ..self, background: self.background.add(id, ()), },
+          state: { ..self, background: self.background.insert(id, ()), },
           actions: none,
         }
       }

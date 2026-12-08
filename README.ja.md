@@ -250,7 +250,7 @@ mttp が native と wasm で動かすエンジンは HTTP/1.1 を話します。
 
 実験的なパッケージが一つあります。テストで `run_sync` を支える決定的なタスクドライバー `gaato/mttp_core/driver` で、変わりうるコンパイラーの組み込みに頼っているためです。これを import するパッケージは、`moon.pkg` に次を書きます: `options("allow-experimental-packages": [ "gaato/mttp_core/driver" ])`。
 
-`gaato/mttp` は、ツールチェーンがまだ実験的としている `moonbitlang/core/async` の上で動きます。その `run` と `client()` があるので、アプリの `moon.pkg` にその宣言は要りません。タスクを生み出すためなど、core/async を自分で import するコードは宣言します。ゲートは [moonbit-version](moonbit-version) が固定するツールチェーンで回ります。
+`gaato/mttp` は `moonbitlang/core/async` の上で動きます。その `run` と `client()` があるので、アプリの `moon.pkg` にその import は要りません。タスクを生み出すコードなどは core/async を自分で import します。ゲートは [moonbit-version](moonbit-version) が固定するツールチェーンで回ります。
 
 ## ライセンス
 

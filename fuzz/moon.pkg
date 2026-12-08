@@ -4,14 +4,8 @@ import {
   "gaato/mttp_core/ws/frame",
 }
 
-pkgtype(kind: "executable")
+// harness.c's LLVMFuzzerTestOneInput calls the targets by their C names
+// (#export_name), which only a foreign library may export.
+pkgtype(kind: "foreign_library")
 
 supported_targets = "native"
-
-// Stable C names for harness.c's LLVMFuzzerTestOneInput.
-
-options(
-  link: {
-    "native": { "exports": [ "fuzz_h1:mttp_fuzz_h1", "fuzz_ws:mttp_fuzz_ws" ] },
-  },
-)

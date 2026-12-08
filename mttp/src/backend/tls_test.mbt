@@ -23,7 +23,7 @@ async fn with_tls_server(
     @async.with_task_group(group => {
       group.spawn_bg(() => {
         while true {
-          let (tcp, _) = listener.accept()
+          let tcp = listener.accept()
           group.spawn_bg(allow_failure=true, () => {
             defer tcp.close()
             @h1server.serve_conn(
@@ -37,7 +37,7 @@ async fn with_tls_server(
           })
         }
       })
-      action("https://localhost:\{port_of(listener.addr)}")
+      action("https://localhost:\{port_of(listener.local_addr())}")
       group.return_immediately()
     })
   })
@@ -94,7 +94,7 @@ async fn read_head(conn : &@rt.Conn) -> String {
   let buffer = Buffer()
   while buffer.length() < 16384 {
     guard conn.read(max_len=1) is Some(bytes) else { fail("EOF before head") }
-    buffer.write_bytes(bytes)
+    buffer.write_bytesview(bytes)
     if buffer.to_bytes().has_suffix(b"\r\n\r\n") {
       return @utf8.decode(buffer.to_bytes())
     }
@@ -126,7 +126,7 @@ async test "socket CONNECT tunnels verified TLS through plain and TLS proxies" {
         @async.with_task_group(group => {
           let connected = Ref(0)
           group.spawn_bg(() => {
-            let (tcp, _) = proxy.accept()
+            let tcp = proxy.accept()
             let outer = @socketconn.from_tcp(tcp)
             let tunnel = if secure {
               (test_tls(outer) : &@rt.Conn)
@@ -161,7 +161,7 @@ async test "socket CONNECT tunnels verified TLS through plain and TLS proxies" {
             config={
               ..@h1client.ClientConfig::default(),
               proxy: @h1client.ProxyConfig::fixed(
-                "\{scheme}://user:pass@localhost:\{port_of(proxy.addr)}",
+                "\{scheme}://user:pass@localhost:\{port_of(proxy.local_addr())}",
               ),
             },
             trust=PemFile("src/conn/testdata/localhost.pem"),
@@ -193,7 +193,7 @@ async test "socket TLS handshake deadline stays in Dial and leaves no idle conne
   defer listener.close()
   @async.with_task_group(group => {
     group.spawn_bg(() => {
-      let (tcp, _) = listener.accept()
+      let tcp = listener.accept()
       defer tcp.close()
       @async.sleep(10000)
     })
@@ -207,7 +207,9 @@ async test "socket TLS handshake deadline stays in Dial and leaves no idle conne
     defer backend.close()
     try
       backend.send(
-        @mttp_core.Request::get("https://localhost:\{port_of(listener.addr)}"),
+        @mttp_core.Request::get(
+          "https://localhost:\{port_of(listener.local_addr())}",
+        ),
         @mttp_core.SendOptions::default(),
       )
     catch {
@@ -395,7 +397,7 @@ async test "socket TLS POST after the server's close_notify uses a new connectio
     @async.with_task_group(group => {
       group.spawn_bg(() => {
         for connection = 0; ; connection = connection + 1 {
-          let (tcp, _) = listener.accept()
+          let tcp = listener.accept()
           group.spawn_bg(allow_failure=true, () => {
             // One request per connection, answered as kept alive; 50 ms
             // later the server closes it with close_notify, as nginx and
@@ -432,7 +434,7 @@ async test "socket TLS POST after the server's close_notify uses a new connectio
         config=@h1client.ClientConfig::default(),
       )
       defer client.close()
-      let url = "https://localhost:\{port_of(listener.addr)}/"
+      let url = "https://localhost:\{port_of(listener.local_addr())}/"
       assert_eq(
         body(
           client.send(
@@ -477,7 +479,7 @@ async fn with_closing_tls_server(
     @async.with_task_group(group => {
       group.spawn_bg(() => {
         while true {
-          let (tcp, _) = listener.accept()
+          let tcp = listener.accept()
           connections.val += 1
           group.spawn_bg(allow_failure=true, () => {
             let tls = test_tls(@socketconn.from_tcp(tcp))
@@ -490,7 +492,10 @@ async fn with_closing_tls_server(
           })
         }
       })
-      action("https://localhost:\{port_of(listener.addr)}/", connections)
+      action(
+        "https://localhost:\{port_of(listener.local_addr())}/",
+        connections,
+      )
       group.return_immediately()
     })
   })

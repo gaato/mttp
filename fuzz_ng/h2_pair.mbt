@@ -316,6 +316,7 @@ fn H2Pair::step(self : H2Pair, input : Input) -> Unit {
 }
 
 ///|
+#export_name("mttp_fuzz_h2_pair")
 pub fn fuzz_h2_pair(data : Bytes) -> Int32 {
   let input = Input::new(data)
   let mode = input.byte()

@@ -7,9 +7,9 @@ async test "lifecycle actions close idle and late sockets and cancel background 
   state.stop_accept = Some(() => stops.val += 1)
   @async.with_task_group(group => {
     let cleaned = Ref(0)
-    let peer = @socket.Tcp::connect(listener.addr)
+    let peer = @socket.Tcp::connect(listener.local_addr())
     defer peer.close()
-    let (tcp, _) = listener.accept()
+    let tcp = listener.accept()
     let conn = @socketconn.from_tcp(tcp)
     let task = group.spawn(allow_failure=true, () => {
       defer {
@@ -29,9 +29,9 @@ async test "lifecycle actions close idle and late sockets and cancel background 
     assert_eq(cleaned.val, 1)
     assert_eq(stops.val, 1)
     ignore(state.step(Finished(1L)))
-    let late = @socket.Tcp::connect(listener.addr)
+    let late = @socket.Tcp::connect(listener.local_addr())
     defer late.close()
-    let (tcp, _) = listener.accept()
+    let tcp = listener.accept()
     let conn = @socketconn.from_tcp(tcp)
     state.connections[2L] = { conn, task: None, }
     ignore(state.step(Accepted(2L)))

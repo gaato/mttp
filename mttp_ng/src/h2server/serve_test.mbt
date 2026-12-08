@@ -700,7 +700,7 @@ async fn read_to_end(conn : @tls.TlsConn) -> (Bytes, Bool) {
       error => raise error
     }
     match chunk {
-      Some(bytes) => got.write_bytes(bytes)
+      Some(bytes) => got.write_bytesview(bytes)
       None => return (got.to_bytes(), true)
     }
   }
@@ -821,7 +821,7 @@ async test "Expect: 100-continue gets a 100 before the body is sent, over HTTP/2
                 if !bodies.contains(stream) {
                   bodies[stream] = Buffer()
                 }
-                bodies[stream].write_bytes(data)
+                bodies[stream].write_bytesview(data)
               }
               EndStream(stream~) => ended.push(stream)
               _ => ()

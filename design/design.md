@@ -239,7 +239,7 @@ The root package's alias is `@mttp_core`, so it no longer collides with `moonbit
 
 ### 3.3 Packages of gaato/mttp: I/O and the app's entry
 
-Every package that imports core/async lists the exact core/async packages it uses in `allow-experimental-packages`.
+core/async is not experimental after MoonBit 0.10.22 (core of 2026-11-23), so its importers list no opt-in; until then each listed the exact core/async packages it used in `allow-experimental-packages`.
 
 | Package | Targets | Responsibility | Source in PR #2 |
 |---|---|---|---|
@@ -1093,7 +1093,7 @@ pub fn verify(docs : Array[@endpoint.EndpointDoc]) -> Array[@endpoint.Definition
 
 ### 4.11 gaato/mttp
 
-Every package here opts in to the core/async packages it uses with the list form of `allow-experimental-packages`. No public signature names a core/async type (principle 9); the mbti gate checks it.
+Until MoonBit 0.10.22 every package here opted in to the core/async packages it used with the list form of `allow-experimental-packages`; core/async is not experimental after it. No public signature names a core/async type (principle 9); the mbti gate checks it.
 
 ```moonbit
 // runtime (native, wasm, js)
@@ -1486,7 +1486,7 @@ Module-level allowed imports live in `scripts/modules.tsv`; the gates read it, s
 | `type_contracts` | Compile-fail fixtures from an external package: a Streaming endpoint refuses a Buffered request; `as_both` refuses streaming readers. |
 | `interop` (`scripts/gates.sh interop`, not in `full`) | Third-party implementations, not mttp's own, on the other end: each case passes, or fails as `interop/cases.tsv` records with the third party's reason. A container engine and the network make it a daily canary job rather than a PR gate. |
 
-`scripts/*.mbtx` move to core/async's `fs` and shell APIs. A `.mbtx` script cannot set the experimental opt-in (front matter accepts `import` and `permission` only), so it runs with the experimental warning on stderr, which `scripts/gates.sh` filters. The release helper is `scripts/release.mbtx` too (`bump`, `note`, `check`, `publish --dry-run` for every module, and `publish [--dry-run] <module>`, whose real publish runs only in the release workflow, §5.8); only `gates.sh` stays bash, because it runs `moon` itself on every toolchain including nightly, filters that warning, and runs npm. The shared `docs_audit.mbtx` was the last script on moonbitlang/async 0.22.5; it moved in every gaato repository on 2026-11-10, and the gate has no exemption left.
+`scripts/*.mbtx` move to core/async's `fs` and shell APIs. A `.mbtx` script cannot set the experimental opt-in (front matter accepts `import` and `permission` only), so up to MoonBit 0.10.22 it ran with the experimental warning on stderr, which `scripts/gates.sh` filtered; later toolchains print none. The release helper is `scripts/release.mbtx` too (`bump`, `note`, `check`, `publish --dry-run` for every module, and `publish [--dry-run] <module>`, whose real publish runs only in the release workflow, §5.8); only `gates.sh` stays bash, because it runs `moon` itself on every toolchain including nightly and runs npm. The shared `docs_audit.mbtx` was the last script on moonbitlang/async 0.22.5; it moved in every gaato repository on 2026-11-10, and the gate has no exemption left.
 ## 6. sttp/tapir concept map
 
 | sttp / tapir concept | mttp home, or the reason it is omitted |

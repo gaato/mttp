@@ -278,9 +278,9 @@ nghttp3, ngtcp2 and OpenSSL are the system's, linked as they are.
   not move) when, once the sessions settle, a stream that went out and
   nobody reset lacks part of a body that ended.
 
-Seeds come from `fuzz_ng seeds`: a real client session's bytes for the
-server target, short programs for the pairs. `moon run --target native
-fuzz_ng -- run TARGET HEX` replays a kept input, and the abort message
+Seeds come from `fuzz_ng/cmd seeds`: a real client session's bytes for
+the server target, short programs for the pairs. `moon run --target native
+fuzz_ng/cmd -- run TARGET HEX` replays a kept input, and the abort message
 names the fields or the stream's state.
 
 What the first runs found (MoonBit 0.10.22; clang 23 with nghttp2 1.71.0,

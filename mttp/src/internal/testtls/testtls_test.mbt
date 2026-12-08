@@ -17,7 +17,7 @@ async fn with_pair(
     defer listener.close()
     @async.with_task_group(group => {
       group.spawn_bg(() => {
-        let (tcp, _) = listener.accept()
+        let tcp = listener.accept()
         let tls = @testtls.accept(
           @socketconn.from_tcp(tcp),
           key_file=KEY,
@@ -26,7 +26,7 @@ async fn with_pair(
         defer tls.close()
         server(tls)
       })
-      let tcp = @socket.Tcp::connect(listener.addr)
+      let tcp = @socket.Tcp::connect(listener.local_addr())
       defer tcp.close()
       let tls = @tls.Tls::client(
         tcp,

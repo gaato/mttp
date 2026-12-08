@@ -56,6 +56,42 @@ pub fn[T] BodyCodec::schema(self : BodyCodec[T]) -> Schema {
 let max_json_nesting : Int32 = 128
 
 ///|
+/// Whether `text` opens more than `max_json_nesting` arrays and objects at
+/// once. Core's parser no longer takes a nesting limit (passing
+/// `max_nesting_depth` is deprecated after MoonBit 0.10.22, and the parser
+/// then bounds nothing), so the brackets outside strings are counted before
+/// parsing; a malformed document is left for the parser to refuse.
+fn too_deep(text : StringView) -> Bool {
+  let mut depth = 0
+  let mut in_string = false
+  let mut escaped = false
+  for c in text {
+    if in_string {
+      if escaped {
+        escaped = false
+      } else if c == '\\' {
+        escaped = true
+      } else if c == '"' {
+        in_string = false
+      }
+    } else {
+      match c {
+        '"' => in_string = true
+        '[' | '{' => {
+          depth += 1
+          if depth > max_json_nesting {
+            return true
+          }
+        }
+        ']' | '}' => depth -= 1
+        _ => ()
+      }
+    }
+  }
+  false
+}
+
+///|
 /// A UTF-8 JSON body codec. Decoding refuses duplicate keys and nesting
 /// beyond 128 as `Malformed`, keeps exact number lexemes (for `jint64`), and
 /// takes at most `max_steps` codec steps, as `JsonCodec::from_json` does.
@@ -68,9 +104,11 @@ pub fn[T] JsonCodec::body(
     media_type_: "application/json",
     decode_: b => {
       let text = @utf8.decode(b) catch { _ => raise malformed("not UTF-8") }
+      guard !too_deep(text) else {
+        raise malformed("JSON nesting deeper than \{max_json_nesting}")
+      }
       let j = @json.parse(
         text,
-        max_nesting_depth=max_json_nesting,
         reject_duplicate_keys=true,
         preserve_number_repr=true,
       ) catch {

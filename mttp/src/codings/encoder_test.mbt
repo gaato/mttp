@@ -88,7 +88,7 @@ test "encoded buffered bodies decode incrementally and explicit close is lazy" {
       let out = Buffer()
       while @codings.read_decoded(() => reader.read_some(), Some(decoder))
             is Some(bytes) {
-        out.write_bytes(bytes)
+        out.write_bytesview(bytes)
       }
       assert_eq(out.to_bytes(), body.as_bytes().unwrap_or(b""))
     }
@@ -134,7 +134,7 @@ test "content encoders roundtrip split input and finish empty streams" {
               )
               is Some(bytes) {
           assert_true(bytes.length() > 0 && bytes.length() <= 65536)
-          wire.write_bytes(bytes)
+          wire.write_bytesview(bytes)
         }
         let encoded = wire.to_bytes()
         assert_true(encoded.length() > 0)
@@ -153,11 +153,11 @@ test "content encoders roundtrip split input and finish empty streams" {
                 Some(decoder),
               )
               is Some(bytes) {
-          decoded.write_bytes(bytes)
+          decoded.write_bytesview(bytes)
         }
         let expected = Buffer()
         for chunk in chunks {
-          expected.write_bytes(chunk)
+          expected.write_bytesview(chunk)
         }
         assert_eq(decoded.to_bytes(), expected.to_bytes())
         assert_true(encoder.pull() is Done)
@@ -203,13 +203,13 @@ test "sync flushed chunks can be decoded before upstream EOF" {
     encoder.feed(b"data: hello\n\n")
     let wire = Buffer()
     while encoder.pull() is Slice(bytes) {
-      wire.write_bytes(bytes)
+      wire.write_bytesview(bytes)
     }
     let decoder = @codings.ContentDecoder::new([coding])
     decoder.feed(wire.to_bytes())
     let out = Buffer()
     while decoder.pull() is Slice(bytes) {
-      out.write_bytes(bytes)
+      out.write_bytesview(bytes)
     }
     assert_eq(out.to_bytes(), b"data: hello\n\n")
   }

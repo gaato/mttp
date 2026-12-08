@@ -232,7 +232,7 @@ test "body reads and request writes are sliced to 64 KiB" {
   assert_eq(writes.map(w => w.length()), [65536, 65536, total - 2 * 65536])
   let sent = Buffer()
   for w in writes {
-    sent.write_bytes(w)
+    sent.write_bytesview(w)
   }
   assert_eq(sent.to_bytes(), head + payload)
 }

@@ -46,7 +46,7 @@ pub fn gen_chunks(bytes : Bytes) -> @qc.Generator[Array[Bytes]] {
   if bytes.is_empty() {
     return @qc.pure([])
   }
-  @qc.int_range(1, bytes.length())
+  @qc.int_range(inclusive=false, 1, bytes.length())
   .array_with_size(bytes.length())
   .map(widths => {
     let out = []

@@ -651,7 +651,7 @@ async test "a GOAWAY that leaves a request unprocessed refuses it at once" {
   )
   let udp = @socket.UdpServer(@socket.Addr::parse("127.0.0.1:0"))
   defer udp.close()
-  let bound = udp.addr.to_string()
+  let bound = udp.local_addr().to_string()
   let port = bound[bound.rev_find(":").unwrap() + 1:].to_owned()
   @async.with_timeout(10000, () => {
     @async.with_task_group(group => {
@@ -832,11 +832,11 @@ async test "a stop ends a close_on_shutdown stream over HTTP/3" {
       let source = cell.take()
       let got = Buffer()
       if source.read_some() is Some(first) {
-        got.write_bytes(first)
+        got.write_bytesview(first)
       }
       stop()
       while source.read_some() is Some(bytes) {
-        got.write_bytes(bytes)
+        got.write_bytesview(bytes)
       }
       body.val = Some(@utf8.decode_lossy(got.to_bytes()))
     },
@@ -997,7 +997,7 @@ async test "Expect: 100-continue gets a 100 before the body is sent, over HTTP/3
                 ended = ended || end_stream
               }
               Data(stream~, data) => {
-                body.write_bytes(data)
+                body.write_bytesview(data)
                 conn.consume(stream, data.length())
               }
               EndStream(..) => ended = true

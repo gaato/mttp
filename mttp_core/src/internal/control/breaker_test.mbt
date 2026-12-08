@@ -122,8 +122,16 @@ priv enum BreakerOp {
 fn gen_breaker_ops() -> @qc.Generator[Array[BreakerOp]] {
   @qc.frequency([
     (6, @qc.pure(BreakerOp::Admit)),
-    (6, @qc.int_range(0, 16 * 6).map(n => BreakerOp::Complete(n / 6, n % 6))),
-    (3, @qc.int_range(0, 400).map(ms => BreakerOp::Advance(ms))),
+    (
+      6,
+      @qc.int_range(inclusive=false, 0, 16 * 6).map(n => {
+        BreakerOp::Complete(n / 6, n % 6)
+      }),
+    ),
+    (
+      3,
+      @qc.int_range(inclusive=false, 0, 400).map(ms => BreakerOp::Advance(ms)),
+    ),
   ]).array_with_size(200)
 }
 

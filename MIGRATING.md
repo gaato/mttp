@@ -17,9 +17,9 @@ moon add gaato/mttp
 Import `gaato/mttp` in `moon.pkg`; add `gaato/mttp/server` for the socket
 server on native or wasm. Start an async function with `@mttp.run` from
 `fn main`, or keep your existing async entry point. mttp uses core/async's
-runtime; ordinary client and handler code needs no direct experimental
-core/async imports. Keep those imports and their opt-ins if you use task
-groups or other runtime operations yourself.
+runtime; ordinary client and handler code needs no direct core/async
+imports. Keep those imports if you use task groups or other runtime
+operations yourself.
 
 For a library or wasm-gc program, depend on `gaato/mttp_core` and supply its
 runtime ports, including a `Backend`, clock and timer. It contains no I/O.
@@ -27,11 +27,11 @@ An app also adds that module when it needs typed endpoints, the router or
 OpenAPI, which the `gaato/mttp` root does not re-export.
 
 The examples' [moon.pkg](examples/migrate/moon.pkg) lists both sets of
-imports and the experimental opt-ins needed only by the before code and
-the local test runner. The module targets native so both socket servers can
-run together. The after client APIs also build on wasm and js; on js, the
-host's `fetch` owns TLS, decompression and connection reuse. wasm-gc needs
-the core module and an application-provided backend.
+imports, including those needed only by the before code and the local test
+runner. The module targets native so both socket servers can run together.
+The after client APIs also build on wasm and js; on js, the host's `fetch`
+owns TLS, decompression and connection reuse. wasm-gc needs the core module
+and an application-provided backend.
 
 ## Client
 
@@ -421,7 +421,7 @@ async fn body_before(conn : @http.ServerConnection) -> Unit {
       conn.send_response(413, "Content Too Large")
       return
     }
-    buffer.write_bytes(chunk)
+    buffer.write_bytesview(chunk)
   }
   conn.send_response(200, "OK")
   conn.write(buffer.to_bytes())
@@ -517,7 +517,7 @@ pub async fn shutdown_before(
 ) -> Unit {
   let listener = @http.Server(@socket.Addr::parse(addr))
   defer listener.close()
-  on_listen(listener.addr.to_string())
+  on_listen(listener.local_addr().to_string())
   listener.run_forever(routing_before)
 }
 ```
@@ -603,10 +603,9 @@ core's callback is `(RequestHeader, ServerConnection) -> Unit`. Move reads
 from the separate reader to `request.body`, writes to a returned Response,
 and shutdown to `server.serve` as above. Replace old `io.Reader`/`io.Writer`
 adapters with `BodyStream` adapters as needed. If the app retains task
-groups, move its runtime imports to `moonbitlang/core/async` with the
-experimental opt-ins required by 0.10.21. Remove the old module dependency
-only after no other code uses it; its types and mttp's runtime types do not
-interchange.
+groups, move its runtime imports to `moonbitlang/core/async`. Remove the old
+module dependency only after no other code uses it; its types and mttp's
+runtime types do not interchange.
 
 ## Checked local run
 

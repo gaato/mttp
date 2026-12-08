@@ -26,7 +26,7 @@ test "typed multipart fields and file streams round trip through Router and clie
     upload.serve_public(pair => {
       let out = Buffer()
       while pair.1.body.read_some() is Some(bytes) {
-        out.write_bytes(bytes)
+        out.write_bytesview(bytes)
       }
       Ok(
         pair.0 +
@@ -394,7 +394,7 @@ test "typed multipart required optional and file names match writer escaping" {
       file_ep.serve_public(part => {
         let bytes = Buffer()
         while part.body.read_some() is Some(chunk) {
-          bytes.write_bytes(chunk)
+          bytes.write_bytesview(chunk)
         }
         Ok(part.head.name + ":" + bytes.to_bytes().length().to_string())
       }),
