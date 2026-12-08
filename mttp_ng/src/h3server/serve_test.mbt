@@ -651,7 +651,7 @@ async test "a GOAWAY that leaves a request unprocessed refuses it at once" {
   )
   let udp = @socket.UdpServer(@socket.Addr::parse("127.0.0.1:0"))
   defer udp.close()
-  let bound = udp.addr.to_string()
+  let bound = udp.local_addr().to_string()
   let port = bound[bound.rev_find(":").unwrap() + 1:].to_owned()
   @async.with_timeout(10000, () => {
     @async.with_task_group(group => {

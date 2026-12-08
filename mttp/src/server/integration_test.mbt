@@ -124,7 +124,7 @@ async test "a bind failure names the address and the operating system's cause" {
   // Bound without SO_REUSEADDR: no listener may share an active port.
   let occupied = @socket.TcpServer(@socket.Addr::parse("127.0.0.1:0"))
   defer occupied.close()
-  let address = occupied.addr.to_string()
+  let address = occupied.local_addr().to_string()
   try @server.serve(_ => @mttp_core.Response::new(200), addr=address) catch {
     @server.Bind(detail~) => {
       assert_true(detail.has_prefix("could not bind \{address}: "), msg=detail)

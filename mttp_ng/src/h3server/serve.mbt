@@ -311,7 +311,7 @@ pub async fn serve(
       )
   }
   defer udp.close()
-  let bound_address = udp.addr.to_string()
+  let bound_address = udp.local_addr().to_string()
   on_listen(bound_address)
   let clock = @runtime.AsyncClock::new()
   let timer = @runtime.ClockTimer::new(clock~)

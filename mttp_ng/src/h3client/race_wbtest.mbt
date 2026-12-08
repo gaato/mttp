@@ -74,7 +74,7 @@ async test "a silent first address loses the race to the other, before the budge
   with_h3_server(server => {
     let silent = @socket.UdpServer(@socket.Addr::parse("127.0.0.1:0"))
     defer silent.close()
-    let (won, took) = race_of(server, silent.addr, server)
+    let (won, took) = race_of(server, silent.local_addr(), server)
     assert_true(won)
     assert_true(took < HANDSHAKE_MS.to_int64(), msg="took \{took} ms")
   })
@@ -85,7 +85,7 @@ async test "a first address that refuses at once starts the other without the de
   with_h3_server(server => {
     // A port nothing listens on: the kernel answers with ICMP.
     let closed = @socket.UdpServer(@socket.Addr::parse("127.0.0.1:0"))
-    let refused = closed.addr
+    let refused = closed.local_addr()
     closed.close()
     let (won, took) = race_of(server, refused, server)
     assert_true(won)
@@ -98,7 +98,7 @@ async test "the first address wins when it answers" {
   with_h3_server(server => {
     let silent = @socket.UdpServer(@socket.Addr::parse("127.0.0.1:0"))
     defer silent.close()
-    let (won, took) = race_of(server, server, silent.addr)
+    let (won, took) = race_of(server, server, silent.local_addr())
     assert_true(won)
     assert_true(took < FAMILY_DELAY_MS.to_int64() * 4, msg="took \{took} ms")
   })
@@ -111,7 +111,7 @@ async test "two silent addresses lose within the handshake budget" {
     defer a.close()
     let c = @socket.UdpServer(@socket.Addr::parse("127.0.0.1:0"))
     defer c.close()
-    let (won, took) = race_of(server, a.addr, c.addr)
+    let (won, took) = race_of(server, a.local_addr(), c.local_addr())
     assert_false(won)
     assert_true(took < HANDSHAKE_MS.to_int64() * 2, msg="took \{took} ms")
   })

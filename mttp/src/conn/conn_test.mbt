@@ -21,7 +21,7 @@ async test "guarded HTTP dial refuses resolved localhost before sending any requ
     try
       @mttp_core.Backend::send(
         engine,
-        @mttp_core.Request::get("http://\{host}:\{port_of(server.addr)}/"),
+        @mttp_core.Request::get("http://\{host}:\{port_of(server.local_addr())}/"),
         @mttp_core.SendOptions::default(),
       )
     catch {
@@ -55,10 +55,10 @@ async test "TCP loopback pair satisfies the shared Conn contract" {
     defer server.close()
     let left = @conn.TcpDialer::new().connect(
       host="127.0.0.1",
-      port=port_of(server.addr),
+      port=port_of(server.local_addr()),
     )
     defer left.close()
-    let (accepted, _) = server.accept()
+    let accepted = server.accept()
     let right = @socketconn.from_tcp(accepted)
     @sim.check_conn(
       left,
@@ -72,7 +72,7 @@ async test "TCP loopback pair satisfies the shared Conn contract" {
 ///|
 async test "dial refusal is Connect Dial and closed socket errors remain typed" {
   let server = @socket.TcpServer(@socket.Addr::parse("127.0.0.1:0"))
-  let port = port_of(server.addr)
+  let port = port_of(server.local_addr())
   server.close()
   try @conn.TcpDialer::new().connect(host="127.0.0.1", port~) catch {
     @mttp_core.TransportError(kind=Connect, phase=Dial, ..) => ()
@@ -164,12 +164,12 @@ async test "TLS upgrades arbitrary Conn tunnels with custom and insecure trust a
       defer server.close()
       let tcp = @conn.TcpDialer::new().connect(
         host="127.0.0.1",
-        port=port_of(server.addr),
+        port=port_of(server.local_addr()),
       )
       let closes = Ref(0)
       let tunnel = Tunnel::{ inner: tcp, closes, }
       defer tcp.close()
-      let (accepted, _) = server.accept()
+      let accepted = server.accept()
       defer accepted.close()
       @async.with_task_group(group => {
         group.spawn_bg(() => {
@@ -211,12 +211,12 @@ async test "TLS verification failure leaves tunnel owned by caller" {
       defer server.close()
       let tcp = @conn.TcpDialer::new().connect(
         host="127.0.0.1",
-        port=port_of(server.addr),
+        port=port_of(server.local_addr()),
       )
       defer tcp.close()
       let closes = Ref(0)
       let tunnel = Tunnel::{ inner: tcp, closes, }
-      let (accepted, _) = server.accept()
+      let accepted = server.accept()
       defer accepted.close()
       @async.with_task_group(group => {
         group.spawn_bg(no_wait=true, allow_failure=true, () => {
@@ -306,7 +306,7 @@ async test "TLS write that sent part before a read's Closed resurfaced is Networ
     defer server.close()
     let tcp = @conn.TcpDialer::new().connect(
       host="127.0.0.1",
-      port=port_of(server.addr),
+      port=port_of(server.local_addr()),
     )
     defer tcp.close()
     let tunnel = ClosingReads::{
@@ -317,7 +317,7 @@ async test "TLS write that sent part before a read's Closed resurfaced is Networ
       read_failed: false,
       changed: @async.Cond(),
     }
-    let (accepted, _) = server.accept()
+    let accepted = server.accept()
     defer accepted.close()
     @async.with_task_group(group => {
       group.spawn_bg(no_wait=true, allow_failure=true, () => {
