@@ -416,7 +416,7 @@ fn consumer_pkg(
   }
   "import {\n" +
   imports +
-  "\n}\noptions(\"is-main\": true, warnings: \"-unused_package\"" +
+  "\n}\npkgtype(kind: \"executable\")\noptions(warnings: \"-unused_package\"" +
   allow +
   ")\n"
 }
