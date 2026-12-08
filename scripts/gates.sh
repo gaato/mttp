@@ -114,17 +114,12 @@
 #                                           ng gate's libraries too
 #
 # This launcher is bash, unlike the .mbtx scripts beside it: it runs `moon`
-# itself, on every toolchain including nightly; it filters the experimental
-# warning every .mbtx prints, which a .mbtx cannot do for its own output; and
-# it runs npm for the workerd gate.
+# itself, on every toolchain including nightly, and it runs npm for the
+# workerd gate.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ALL_TARGETS=(wasm-gc wasm js native)
-# .mbtx front matter cannot list experimental packages, so every script that
-# imports moonbitlang/core/async prints this warning (see scripts/modules.tsv);
-# it is dropped from script output and nothing else is.
-SCRIPT_WARNING='Package `moon/test/single` depends on experimental package `moonbitlang/core/async'
 
 failures=()
 fail() { echo "FAIL: $*" >&2; failures+=("$*"); }
@@ -133,12 +128,8 @@ step() { echo "+ $*"; "$@" || fail "$*"; }
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; exit 2; }
 
-# Runs a script with `moon run`, without the warning above.
-script() {
-  local status
-  { moon run "$@" 2>&1 1>&3 3>&- | { grep -v -F "$SCRIPT_WARNING" >&2 || :; }; status=${PIPESTATUS[0]}; } 3>&1
-  return "$status"
-}
+# Runs a script with `moon run`.
+script() { moon run "$@"; }
 
 print_versions() {
   echo "+ moon version --all"

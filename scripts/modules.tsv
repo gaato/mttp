@@ -18,9 +18,10 @@
 #                    example: an unpublished executable at the module root,
 #                    so `moon run <dir>` works. Built and tested on `targets`,
 #                    but excluded from library coverage and release packaging.
-#                    benchmark: an unpublished executable at the module root;
-#                    built on `targets`, never run by gates, since timings
-#                    depend on the host. Excluded from coverage and packaging.
+#                    benchmark: an unpublished executable at the module root,
+#                    or a foreign library there for the fuzz targets; built
+#                    on `targets`, never run by gates, since timings depend
+#                    on the host. Excluded from coverage and packaging.
 #   targets          the targets the module's packages build on
 #   module_deps      the modules its moon.mod may import (`-` for none)
 #   package_imports  the packages its packages may import, besides its own:
@@ -47,31 +48,35 @@
 # An example or benchmark module may use anything: `*` in package_imports and
 # experimental.
 #
-# Findings of the experimental opt-in probe on MoonBit 0.10.20 (the reasons
-# behind the experimental column and the gates that read it):
+# Findings of the experimental opt-in probe (MoonBit 0.10.20, rechecked on
+# moonc 1.0.0-rc1; the reasons behind the experimental column and the gates
+# that read it):
+# - moonbitlang/core/async is no longer experimental (core of 2026-11-23,
+#   first in the MoonBit release after 0.10.22), so nothing lists it. An entry
+#   naming a package that is not experimental is accepted without a warning;
+#   architecture_gate refuses one the column does not allow. The experimental
+#   package left is gaato/mttp_core/driver.
 # - A package that imports a package marked `experimental: true` lists it by
-#   exact name: options("allow-experimental-packages": ["moonbitlang/core/async"]).
-#   There are no patterns ("moonbitlang/core/async*" acknowledges nothing),
-#   so each subpackage (async/fs, async/socket, ...) needs its own entry.
-#   `true` acknowledges every experimental package; architecture_gate refuses it.
+#   exact name: options("allow-experimental-packages": ["gaato/mttp_core/driver"]).
+#   There are no patterns ("gaato/mttp_core/*" acknowledges nothing), so
+#   each experimental subpackage needs its own entry. `true` acknowledges
+#   every experimental package; architecture_gate refuses it.
 # - The same applies inside one module: importing an experimental package of
 #   the module itself needs the entry too.
-# - Imports for tests (`for "test"`) need the entry as well; `async test`
-#   needs moonbitlang/core/async imported for "test". On wasm-gc async tests
-#   are not run (0 tests), which is why four-target modules have none.
+# - Imports for tests (`for "test"`) need the entry as well.
 # - Only direct imports count: a package that imports a non-experimental
-#   package built on core/async needs no entry.
+#   package built on an experimental one needs no entry.
 # - A missing entry is a warning that --deny-warn does not turn into an
 #   error, so scripts/runtime_gates.mbtx fails on the warning text itself.
-# - .mbtx front matter accepts `import` and `permission` only, so a script
-#   cannot acknowledge core/async: it runs, with the same warning on stderr.
-#   scripts/gates.sh drops exactly that warning from script output.
+# - `async test` needs moonbitlang/core/async imported for "test", and
+#   wasm-gc does not run async tests (it counts them as unsupported), which
+#   is why four-target modules have none.
 dir	name	kind	targets	module_deps	package_imports	experimental	release	gate
 mttp_core	gaato/mttp_core	four-target	wasm-gc,wasm,js,native	-	moonbitlang/core,!moonbitlang/core/async,!moonbitlang/core/compress	gaato/mttp_core/driver	yes	full
-mttp	gaato/mttp	runtime	native,wasm,js	gaato/mttp_core,gaato/codec_bytes,gaato/deflate,gaato/brotli,gaato/zstd	moonbitlang/core,gaato/mttp_core,gaato/codec_bytes,gaato/deflate,gaato/brotli,gaato/zstd	moonbitlang/core/async*,gaato/mttp_core/driver	yes	full
-mttp_ng	gaato/mttp_ng	runtime	native	gaato/mttp_core,gaato/mttp	moonbitlang/core,gaato/mttp_core,gaato/mttp	moonbitlang/core/async*	yes	ng
+mttp	gaato/mttp	runtime	native,wasm,js	gaato/mttp_core,gaato/codec_bytes,gaato/deflate,gaato/brotli,gaato/zstd	moonbitlang/core,gaato/mttp_core,gaato/codec_bytes,gaato/deflate,gaato/brotli,gaato/zstd	gaato/mttp_core/driver	yes	full
+mttp_ng	gaato/mttp_ng	runtime	native	gaato/mttp_core,gaato/mttp	moonbitlang/core,gaato/mttp_core,gaato/mttp	-	yes	ng
 mttp_digest	gaato/mttp_digest	four-target	wasm-gc,wasm,js,native	gaato/mttp_core,moonbitlang/x	moonbitlang/core,!moonbitlang/core/async,gaato/mttp_core,moonbitlang/x	test:gaato/mttp_core/driver	yes	full
-mttp_schemagen	gaato/mttp_schemagen	tool	wasm	moonbitlang/parser,moonbitlang/lexer	moonbitlang/core,moonbitlang/parser,moonbitlang/lexer	moonbitlang/core/async*	yes	full
+mttp_schemagen	gaato/mttp_schemagen	tool	wasm	moonbitlang/parser,moonbitlang/lexer	moonbitlang/core,moonbitlang/parser,moonbitlang/lexer	-	yes	full
 conformance	gaato/mttp-conformance	four-target	wasm-gc,wasm,js,native	gaato/mttp_core	moonbitlang/core,!moonbitlang/core/async,gaato/mttp_core	-	no	full
 examples/get	gaato/mttp-example-get	example	native,wasm,js	gaato/mttp	*	*	no	full
 examples/serve	gaato/mttp-example-serve	example	native	gaato/mttp	*	*	no	full

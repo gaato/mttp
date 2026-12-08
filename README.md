@@ -348,10 +348,9 @@ driver behind `run_sync` in tests, because it relies on compiler intrinsics
 that may change. A package that imports it lists it in its `moon.pkg`:
 `options("allow-experimental-packages": [ "gaato/mttp_core/driver" ])`.
 
-`gaato/mttp` runs on `moonbitlang/core/async`, which the toolchain still
-marks experimental. Its `run` and `client()` keep that opt-in out of an app's
-`moon.pkg`; code that imports core/async itself, to spawn tasks for example,
-lists it. The gates run on the toolchain that
+`gaato/mttp` runs on `moonbitlang/core/async`. Its `run` and `client()` keep
+that import out of an app's `moon.pkg`; code that spawns tasks, for example,
+imports core/async itself. The gates run on the toolchain that
 [moonbit-version](moonbit-version) pins.
 
 ## License

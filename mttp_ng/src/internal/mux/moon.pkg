@@ -14,7 +14,3 @@ import {
   "gaato/mttp_ng/internal/mux",
   "moonbitlang/core/async",
 } for "test"
-
-options(
-  "allow-experimental-packages": [ "moonbitlang/core/async" ],
-)
