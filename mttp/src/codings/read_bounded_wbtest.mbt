@@ -11,7 +11,7 @@ async fn read_bounded(read : async () -> Bytes?, max_bytes : Int32) -> Bytes {
         detail="response body larger than \{max_bytes} bytes",
       )
     }
-    body.write_bytes(chunk)
+    body.write_bytesview(chunk)
   }
   body.to_bytes()
 }

@@ -22,6 +22,9 @@ import {
 
 supported_targets = "native"
 
+// A library: link only carries the C stub flags.
+pkgtype(kind: "library")
+
 options(
   "allow-experimental-packages": [
     "moonbitlang/core/async",

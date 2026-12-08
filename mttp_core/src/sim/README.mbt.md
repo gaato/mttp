@@ -92,11 +92,11 @@ whose completion the transport or the peer times wraps the wakes it makes in
 /// for code written against the ports.
 async fn echo(conn : &@rt.Conn) -> Unit raise @mttp_core.TransportError {
   let reply = Buffer()
-  reply.write_bytes(b"[")
+  reply.write_bytesview(b"[")
   while conn.read(max_len=64) is Some(chunk) {
-    reply.write_bytes(chunk)
+    reply.write_bytesview(chunk)
   }
-  reply.write_bytes(b"]")
+  reply.write_bytesview(b"]")
   conn.write(reply.to_bytes())
   conn.close()
 }
@@ -113,7 +113,7 @@ test "talk to code over an in-memory pair" {
     client.shutdown_write()
     let reply = Buffer()
     while client.read(max_len=64) is Some(chunk) {
-      reply.write_bytes(chunk)
+      reply.write_bytesview(chunk)
     }
     let _ = task.wait()
     reply.to_bytes()

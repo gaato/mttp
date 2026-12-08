@@ -22,7 +22,7 @@ fn decode_chunks(
         guard slice.length() > 0 && slice.length() <= decoded_slice_bytes else {
           return Err("a slice of \{slice.length()} bytes")
         }
-        body.write_bytes(slice)
+        body.write_bytesview(slice)
       }
       NeedInput =>
         if next < chunks.length() {
@@ -456,7 +456,7 @@ test "ContentDecoder does not depend on how the wire is chunked" {
       let body = Buffer()
       for _ in 0..<rand.int(limit=6) {
         if rand.int(limit=2) == 0 {
-          body.write_bytes(
+          body.write_bytesview(
             Bytes::make(rand.int(limit=40_000), rand.int(limit=256).to_byte()),
           )
         } else {
@@ -489,12 +489,12 @@ fn mixed_body() -> Bytes {
   let body = Buffer()
   for round in 0..<3 {
     for _ in 0..<20 {
-      body.write_bytes(b"The quick brown fox jumps over the lazy dog. ")
+      body.write_bytesview(b"The quick brown fox jumps over the lazy dog. ")
     }
     for i in 0..<1000 {
       body.write_byte((i * 31 % 251).to_byte())
     }
-    body.write_bytes(Bytes::make(40_000 + round * 15_000, round.to_byte()))
+    body.write_bytesview(Bytes::make(40_000 + round * 15_000, round.to_byte()))
   }
   body.to_bytes()
 }

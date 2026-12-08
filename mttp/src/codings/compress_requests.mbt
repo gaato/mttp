@@ -63,7 +63,7 @@ fn compressed_request(
       encoder.feed(bytes)
       for ;; {
         match encoder.pull() {
-          Slice(chunk) => out.write_bytes(chunk)
+          Slice(chunk) => out.write_bytesview(chunk)
           NeedInput => encoder.end()
           Done => break
         }

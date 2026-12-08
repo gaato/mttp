@@ -144,7 +144,7 @@ async fn upload(
             detail="fetch upload exceeds buffer limit",
           )
         }
-        buffer.write_bytes(bytes)
+        buffer.write_bytesview(bytes)
       }
       buffer.to_bytes()
     }

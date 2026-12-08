@@ -24,9 +24,9 @@ test "chunked decoding handles every split and stops before pipelined bytes" {
       let result = decoder.feed(bytes)
       for chunk in result.chunks {
         assert_false(chunk.is_empty())
-        body.write_bytes(chunk)
+        body.write_bytesview(chunk)
       }
-      rest.write_bytes(bytes[result.consumed:])
+      rest.write_bytesview(bytes[result.consumed:])
       trailers = result.trailers
     }
     decoder.finish()

@@ -127,7 +127,7 @@ impl @mttp_core.BodyStream for CollectedBody with fn read_some(self) {
             self.flush_block()
             self.collected.push(chunk)
           } else {
-            self.block.write_bytes(chunk)
+            self.block.write_bytesview(chunk)
             if self.block.length() >= collected_block_bytes {
               self.flush_block()
             }
@@ -140,7 +140,7 @@ impl @mttp_core.BodyStream for CollectedBody with fn read_some(self) {
         self.flush_block()
         let body = Buffer(capacity=self.collected_bytes)
         for part in self.collected {
-          body.write_bytes(part)
+          body.write_bytesview(part)
         }
         self.collected = []
         (self.on_end)(body.to_bytes())

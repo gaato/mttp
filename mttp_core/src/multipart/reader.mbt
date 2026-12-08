@@ -503,7 +503,7 @@ impl @mttp_core.BodyStream for PartStream with fn read_some(self) {
   while reader.event() is Some(event) {
     match event {
       Data(bytes) => {
-        output.write_bytes(bytes)
+        output.write_bytesview(bytes)
         if reader.offset == reader.chunk.length() || output.length() >= 65536 {
           return Some(output.to_bytes())
         }

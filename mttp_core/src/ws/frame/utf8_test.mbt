@@ -71,7 +71,7 @@ test "seeded strict UTF-8 agrees with core for random bytes and random code poin
     let points = @qc.int_range(0, 0x110000).array_with_size(8).sample(seed~)
     let out = Buffer()
     for cp in points {
-      out.write_bytes(raw_utf8(cp))
+      out.write_bytesview(raw_utf8(cp))
     }
     let text = out.to_bytes()
     assert_eq(validate_utf8([text]), core_utf8_valid(text))

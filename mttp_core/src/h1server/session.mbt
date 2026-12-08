@@ -320,7 +320,7 @@ async fn Session::watch_peer(
       // Append tiny fragments without repeatedly copying the whole buffer.
       // Restore pending input on every exit, including handoff cancellation.
       let pending = Buffer()
-      pending.write_bytes(self.wire.pending)
+      pending.write_bytesview(self.wire.pending)
       self.wire.pending = b""
       defer {
         self.wire.pending = pending.to_bytes()
@@ -328,7 +328,7 @@ async fn Session::watch_peer(
       while !source.claimed && pending.length() < io_bytes {
         match self.read_peer(io_bytes - pending.length()) {
           None => return
-          Some(bytes) => pending.write_bytes(bytes)
+          Some(bytes) => pending.write_bytesview(bytes)
         }
       }
     })

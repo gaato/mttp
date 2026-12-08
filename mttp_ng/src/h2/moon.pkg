@@ -5,6 +5,9 @@ import {
 
 supported_targets = "native"
 
+// A library: link only carries the C stub flags.
+pkgtype(kind: "library")
+
 options(
   "native-stub": [ "h2_stub.c" ],
   // The include flags pkg-config gives (build.js); the link flags reach

@@ -249,7 +249,7 @@ fn percent_decode(value : String) -> String? {
       i += 3
       continue
     }
-    bytes.write_bytes(@utf8.encode(c.to_string()))
+    bytes.write_bytesview(@utf8.encode(c.to_string()))
     i += 1
   }
   try @utf8.decode(bytes.to_bytes()) catch {

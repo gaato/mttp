@@ -4,8 +4,8 @@ test "split generators preserve bytes and cover endpoints" {
   let offsets = []
   @sim.each_split(bytes, (a, b) => {
     let out = Buffer()
-    out.write_bytes(a)
-    out.write_bytes(b)
+    out.write_bytesview(a)
+    out.write_bytesview(b)
     assert_eq(out.to_bytes(), bytes)
     offsets.push(a.length())
   })
@@ -15,7 +15,7 @@ test "split generators preserve bytes and cover endpoints" {
     let out = Buffer()
     for chunk in chunks {
       assert_true(!chunk.is_empty())
-      out.write_bytes(chunk)
+      out.write_bytesview(chunk)
     }
     assert_eq(out.to_bytes(), bytes)
   }

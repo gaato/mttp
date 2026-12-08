@@ -8,7 +8,10 @@ import {
 
 supported_targets = "js"
 
+// The build is an ES module that the Workers host imports.
+pkgtype(kind: "foreign_library")
+
 options(
   "allow-experimental-packages": [ "moonbitlang/core/async" ],
-  link: { "js": { "exports": [ "fetch_with_env" ], "format": "esm" } },
+  link: { "js": { "format": "esm" } },
 )

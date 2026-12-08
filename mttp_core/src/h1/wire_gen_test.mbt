@@ -257,7 +257,7 @@ fn GenBody::trailers(self : GenBody) -> @mttp_core.Headers {
 ///|
 fn concat(pieces : ArrayView[Bytes]) -> Bytes {
   let out = Buffer()
-  pieces.each(piece => out.write_bytes(piece))
+  pieces.each(piece => out.write_bytesview(piece))
   out.to_bytes()
 }
 
@@ -355,14 +355,14 @@ fn Draw::body_wire(self : Draw, body : GenBody) -> Bytes {
           out,
           self.chunk_size(chunk.length()) + self.chunk_ext() + "\r\n",
         )
-        out.write_bytes(chunk)
-        out.write_bytes(b"\r\n")
+        out.write_bytesview(chunk)
+        out.write_bytesview(b"\r\n")
       }
       write_latin1(out, self.chunk_size(0) + self.chunk_ext() + "\r\n")
       for field in trailers {
         self.field_line(out, field.0, field.1)
       }
-      out.write_bytes(b"\r\n")
+      out.write_bytesview(b"\r\n")
       out.to_bytes()
     }
   }
@@ -451,16 +451,16 @@ fn gen_request() -> @qc.Generator[GenRequest] {
     for field in head_fields {
       d.field_line(head, field.0, field.1)
     }
-    head.write_bytes(b"\r\n")
+    head.write_bytesview(b"\r\n")
     let head = head.to_bytes()
     let suffix = d.suffix()
     let wire = Buffer()
     for _ in 0..<d.pick([0, 0, 0, 1, 2]) {
-      wire.write_bytes(b"\r\n")
+      wire.write_bytesview(b"\r\n")
     }
-    wire.write_bytes(head)
-    wire.write_bytes(d.body_wire(body))
-    wire.write_bytes(suffix)
+    wire.write_bytesview(head)
+    wire.write_bytesview(d.body_wire(body))
+    wire.write_bytesview(suffix)
     {
       meth,
       target,
@@ -545,7 +545,7 @@ fn gen_response() -> @qc.Generator[GenResponse] {
     for field in head_fields {
       d.field_line(head, field.0, field.1)
     }
-    head.write_bytes(b"\r\n")
+    head.write_bytesview(b"\r\n")
     let head = head.to_bytes()
     let body_wire = d.body_wire(body)
     let suffix = d.suffix()
@@ -656,20 +656,20 @@ fn Draw::soup(self : Draw) -> Bytes {
     b"GET / HTTP/1.1\r\n",
   ]
   let out = Buffer()
-  let noise = () => if self.chance(7) { out.write_bytes(self.bytes(1, 4)) }
+  let noise = () => if self.chance(7) { out.write_bytesview(self.bytes(1, 4)) }
   if self.chance(85) {
-    out.write_bytes(self.pick(starts[:]))
+    out.write_bytesview(self.pick(starts[:]))
   }
   for _ in 0..<self.range(0, 5) {
     noise()
-    out.write_bytes(self.pick(fields[:]))
+    out.write_bytesview(self.pick(fields[:]))
   }
   if self.chance(85) {
-    out.write_bytes(b"\r\n")
+    out.write_bytesview(b"\r\n")
   }
   for _ in 0..<self.range(0, 5) {
     noise()
-    out.write_bytes(self.pick(body[:]))
+    out.write_bytesview(self.pick(body[:]))
   }
   out.to_bytes()
 }

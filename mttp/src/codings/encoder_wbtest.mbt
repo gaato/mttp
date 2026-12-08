@@ -16,7 +16,7 @@ test "encoder output stays within 64 KiB and resumes pending input without loss"
         Slice(bytes) => {
           assert_true(bytes.length() > 0 && bytes.length() <= 65536)
           full_slice = full_slice || bytes.length() == 65536
-          wire.write_bytes(bytes)
+          wire.write_bytesview(bytes)
         }
         NeedInput => encoder.end()
         Done => break

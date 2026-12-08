@@ -138,7 +138,7 @@ fn decode_chunked(
       let result = decoder.feed(piece)
       for chunk in result.chunks {
         guard !chunk.is_empty() else { fail("empty chunk emitted") }
-        body.write_bytes(chunk)
+        body.write_bytesview(chunk)
       }
       rest.write_bytesview(piece[result.consumed:])
       trailers = result.trailers
@@ -161,17 +161,17 @@ test "encoded chunks decode back to the payload and trailers at every split" {
     }
     chunked += 1
     let wire = Buffer()
-    chunks.each(chunk => wire.write_bytes(@h1.encode_chunk(chunk)))
+    chunks.each(chunk => wire.write_bytesview(@h1.encode_chunk(chunk)))
     if trailers.is_empty() {
-      wire.write_bytes(@h1.encode_chunk(b""))
+      wire.write_bytesview(@h1.encode_chunk(b""))
     } else {
-      wire.write_bytes(b"0\r\n")
+      wire.write_bytesview(b"0\r\n")
       for field in trailers {
         write_latin1(wire, "\{field.0}: \{field.1}\r\n")
       }
-      wire.write_bytes(b"\r\n")
+      wire.write_bytesview(b"\r\n")
     }
-    wire.write_bytes(b"NEXT")
+    wire.write_bytesview(b"NEXT")
     let decoded = check_splits(wire.to_bytes(), pieces => {
       decode_chunked(pieces, @h1.Limits::default())
     })
@@ -313,13 +313,13 @@ fn encode_body(
     Chunked => {
       let out = Buffer()
       if !body.is_empty() {
-        out.write_bytes(@h1.encode_chunk(body))
+        out.write_bytesview(@h1.encode_chunk(body))
       }
-      out.write_bytes(b"0\r\n")
+      out.write_bytesview(b"0\r\n")
       for field in trailers.iter() {
         write_latin1(out, "\{field.0}: \{field.1}\r\n")
       }
-      out.write_bytes(b"\r\n")
+      out.write_bytesview(b"\r\n")
       out.to_bytes()
     }
     _ => b""
@@ -468,11 +468,11 @@ test "the rewrite property reads back past limits the writer may cross" {
   // fuzz/h1.mbt: a POST without framing and exactly 100 fields is written
   // back with `content-length: 0`, field 101.
   let wire = Buffer()
-  wire.write_bytes(b"POST / HTTP/1.1\r\nHost: h\r\n")
+  wire.write_bytesview(b"POST / HTTP/1.1\r\nHost: h\r\n")
   for i in 1..<100 {
     write_latin1(wire, "x-\{i}:v\r\n")
   }
-  wire.write_bytes(b"\r\n")
+  wire.write_bytesview(b"\r\n")
   assert_true(rewrite_request(wire.to_bytes()))
 }
 
@@ -483,11 +483,11 @@ test "the rewrite property reads back a trailer section at its byte limit" {
   let limit = @h1.Limits::default().max_trailer_bytes
   let wire = fn(value_bytes : Int32) -> Bytes {
     let out = Buffer()
-    out.write_bytes(
+    out.write_bytesview(
       b"POST / HTTP/1.1\r\nHost: h\r\nTransfer-Encoding: chunked\r\n\r\n1\r\na\r\n0\r\nx:",
     )
-    out.write_bytes(Bytes::make(value_bytes, b'a'))
-    out.write_bytes(b"\r\n\r\n")
+    out.write_bytesview(Bytes::make(value_bytes, b'a'))
+    out.write_bytesview(b"\r\n\r\n")
     out.to_bytes()
   }
   let at_limit = wire(limit - 6)

@@ -38,6 +38,7 @@ let adapter : (@fetch.JsRequest, @fetch.JsBackground) -> @fetch.JsPromise = @fet
 
 ///|
 /// The entry for Deno, Bun, Node, Fastly, Vercel and Lambda.
+#export_name("fetch")
 pub fn fetch(
   request : @fetch.JsRequest,
   background : @fetch.JsBackground,
@@ -48,6 +49,7 @@ pub fn fetch(
 ///|
 /// The entry for Cloudflare Workers: makes the bindings available to the
 /// handler through the `env` attribute.
+#export_name("fetch_with_env")
 pub fn fetch_with_env(
   request : @fetch.JsRequest,
   background : @fetch.JsBackground,
@@ -57,8 +59,8 @@ pub fn fetch_with_env(
 }
 ```
 
-The package's `moon.pkg` builds it for js as an ES module that exports those
-functions:
+`#export_name` exports the two functions under those names, and the
+package's `moon.pkg` builds it for js as an ES module:
 
 ```text
 import {
@@ -68,8 +70,10 @@ import {
 
 supported_targets = "js"
 
+pkgtype(kind: "foreign_library")
+
 options(
-  link: { "js": { "exports": [ "fetch", "fetch_with_env" ], "format": "esm" } },
+  link: { "js": { "format": "esm" } },
 )
 ```
 

@@ -150,7 +150,7 @@ fn alpn_wire(protocols : Array[String]) -> Bytes raise TlsConfigError {
       )
     }
     out.write_byte(id.length().to_byte())
-    out.write_bytes(id)
+    out.write_bytesview(id)
   }
   out.to_bytes()
 }

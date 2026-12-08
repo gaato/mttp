@@ -186,7 +186,7 @@ async test "TLS upgrades arbitrary Conn tunnels with custom and insecure trust a
         secured.write(b"ping")
         let output = Buffer()
         while secured.read(max_len=2) is Some(bytes) {
-          output.write_bytes(bytes)
+          output.write_bytesview(bytes)
         }
         assert_eq(output.to_bytes(), b"pong")
         assert_eq(secured.read(max_len=1), None)

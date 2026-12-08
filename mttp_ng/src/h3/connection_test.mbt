@@ -123,7 +123,7 @@ fn body_of(events : Array[@h3.H3Event], stream : Int64) -> Bytes {
   let out = Buffer()
   for event in events {
     if event is Data(stream=s, data) && s == stream {
-      out.write_bytes(data)
+      out.write_bytesview(data)
     }
   }
   out.to_bytes()
@@ -187,7 +187,7 @@ async test "a body larger than the windows arrives as the reader takes it" {
       let got = body_of(p.server_events, stream)
       p.take()
       if got.length() > 0 {
-        received.write_bytes(got)
+        received.write_bytesview(got)
         p.server.consume(stream, got.length())
       }
       if received.length() >= big.length() {

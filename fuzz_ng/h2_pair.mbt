@@ -85,7 +85,7 @@ fn H2Pair::server_events(self : H2Pair) -> Unit {
           abort("DATA of a stream nobody opened")
         }
         self.server.consume_connection(bytes.length())
-        s.got_up.write_bytes(bytes)
+        s.got_up.write_bytesview(bytes)
         s.unread_up += bytes.length()
         check_prefix("request body", s.got_up.to_bytes(), s.sent_up.to_bytes())
       }
@@ -129,7 +129,7 @@ fn H2Pair::client_events(self : H2Pair) -> Unit {
           abort("DATA of a stream nobody opened")
         }
         self.client.consume_connection(bytes.length())
-        s.got_down.write_bytes(bytes)
+        s.got_down.write_bytesview(bytes)
         s.unread_down += bytes.length()
         check_prefix(
           "response body",
@@ -259,7 +259,7 @@ fn H2Pair::step(self : H2Pair, input : Input) -> Unit {
         self.client.push(s.id, bytes, end~) catch {
           _ => return
         }
-        s.sent_up.write_bytes(bytes)
+        s.sent_up.write_bytesview(bytes)
         if end {
           s.up_open = false
           s.up_end = true
@@ -288,7 +288,7 @@ fn H2Pair::step(self : H2Pair, input : Input) -> Unit {
         self.server.push(s.id, bytes, end~) catch {
           _ => return
         }
-        s.sent_down.write_bytes(bytes)
+        s.sent_down.write_bytesview(bytes)
         if end {
           s.down_open = false
           s.down_end = true

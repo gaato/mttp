@@ -51,7 +51,7 @@ fn read_frames(
           if bytes.is_empty() || payloads.is_empty() {
             abort("empty or headless payload")
           }
-          payloads[payloads.length() - 1].write_bytes(bytes)
+          payloads[payloads.length() - 1].write_bytesview(bytes)
         }
         Some(End) => ends += 1
       }

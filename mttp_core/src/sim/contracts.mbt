@@ -306,7 +306,7 @@ async fn read_exactly(
         return (out.to_bytes(), Some("a read returned more than max_len bytes"))
       Some(chunk) if chunk.length() > want - out.length() =>
         return (out.to_bytes(), Some("a read returned bytes nobody wrote"))
-      Some(chunk) => out.write_bytes(chunk)
+      Some(chunk) => out.write_bytesview(chunk)
     }
   }
   (out.to_bytes(), None)
@@ -504,7 +504,7 @@ pub async fn check_body_stream_contract(
         raise violation(
           check, "the stream returned more than the expected bytes",
         )
-      Some(chunk) => actual.write_bytes(chunk)
+      Some(chunk) => actual.write_bytesview(chunk)
     }
   }
   if !ended {

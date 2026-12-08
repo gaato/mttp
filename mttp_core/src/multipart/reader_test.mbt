@@ -6,7 +6,7 @@ async fn received(chunks : Array[Bytes]) -> Array[@multipart.Part] {
   while reader.next_part() is Some(part) {
     let body = Buffer()
     while part.body.read_some() is Some(bytes) {
-      body.write_bytes(bytes)
+      body.write_bytesview(bytes)
     }
     output.push(@multipart.Part::{
       name: part.head.name,

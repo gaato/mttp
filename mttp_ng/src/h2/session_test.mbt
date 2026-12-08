@@ -80,7 +80,7 @@ fn body_of(events : Array[@h2.H2Event], stream : Int32) -> Bytes {
   let out = Buffer()
   for event in events {
     if event is Data(stream=s, data) && s == stream {
-      out.write_bytes(data)
+      out.write_bytesview(data)
     }
   }
   out.to_bytes()
@@ -164,7 +164,7 @@ test "a body waits for its window, which only the reader opens" {
   assert_eq(body_of(p.server_events, stream).length(), 0)
   // The reader taking it opens the stream.
   let received = Buffer()
-  received.write_bytes(first)
+  received.write_bytesview(first)
   while received.length() < big.length() {
     p.server.consume_stream(stream, window)
     p.server.consume_connection(window)
@@ -172,7 +172,7 @@ test "a body waits for its window, which only the reader opens" {
     p.settle()
     let more = body_of(p.server_events, stream)
     guard more.length() > 0 else { fail("the body stalled") }
-    received.write_bytes(more)
+    received.write_bytesview(more)
   }
   assert_true(received.to_bytes() == big)
   assert_true(p.server_events.contains(EndStream(stream~)))

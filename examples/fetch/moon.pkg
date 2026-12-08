@@ -5,6 +5,9 @@ import {
 
 supported_targets = "js"
 
+// The build is an ES module that the Workers host imports.
+pkgtype(kind: "foreign_library")
+
 options(
-  link: { "js": { "exports": [ "fetch", "fetch_with_env" ], "format": "esm" } },
+  link: { "js": { "format": "esm" } },
 )

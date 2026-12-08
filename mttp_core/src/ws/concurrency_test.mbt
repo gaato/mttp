@@ -7,9 +7,9 @@ test "an uncongested receiver answers every Ping in a single input batch" {
   d.run(() => {
     let wire = Buffer()
     for i in 0..<10 {
-      wire.write_bytes(packet(Ping, Bytes::make(1, i.to_byte())))
+      wire.write_bytesview(packet(Ping, Bytes::make(1, i.to_byte())))
     }
-    wire.write_bytes(packet(Text, b"end"))
+    wire.write_bytesview(packet(Text, b"end"))
     peer.write(wire.to_bytes())
     assert_eq(s.recv(), @ws.Message::Text("end"))
     for i in 0..<10 {
@@ -72,9 +72,9 @@ test "a Ping flood retains only the latest pending Pong behind a blocked sender"
       let s = session(d, conn)
       let wire = Buffer()
       for i in 0..<count {
-        wire.write_bytes(packet(Ping, Bytes::make(1, (i % 251).to_byte())))
+        wire.write_bytesview(packet(Ping, Bytes::make(1, (i % 251).to_byte())))
       }
-      wire.write_bytes(packet(Text, b"end"))
+      wire.write_bytesview(packet(Text, b"end"))
       let peak = Ref(0)
       d.run(() => {
         let writer = d.spawn(() => s.send(Text("busy")))

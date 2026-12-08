@@ -19,7 +19,7 @@ impl @rt.Conn for BridgeSource with fn read(self, max_len~) {
 
 ///|
 impl @rt.Conn for BridgeSource with fn write(self, bytes) {
-  self.written.write_bytes(bytes)
+  self.written.write_bytesview(bytes)
 }
 
 ///|

@@ -600,7 +600,7 @@ async fn read_packet(
   for ;; {
     match p.next() {
       Some(Head(h)) => head = Some(h)
-      Some(Payload(bytes)) => out.write_bytes(bytes)
+      Some(Payload(bytes)) => out.write_bytesview(bytes)
       Some(End) => {
         guard head is Some(h) else { fail("missing frame head") }
         return (h, out.to_bytes())
