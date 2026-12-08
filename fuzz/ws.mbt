@@ -68,6 +68,7 @@ fn read_frames(
 ///|
 /// Input: [mode, cut_hi, cut_lo, ..wire]. mode bit 0: server role; bit 1:
 /// allow rsv1; bits 2-3: frame limit.
+#export_name("mttp_fuzz_ws")
 pub fn fuzz_ws(data : Bytes) -> Int32 {
   if data.length() < 3 {
     return 0

@@ -106,6 +106,7 @@ fn read(
 ///|
 /// Input: [mode, cut_hi, cut_lo, ..wire]. mode bit 0: response; bits 1-3:
 /// method; bit 4: small limits.
+#export_name("mttp_fuzz_h1")
 pub fn fuzz_h1(data : Bytes) -> Int32 {
   if data.length() < 3 {
     return 0

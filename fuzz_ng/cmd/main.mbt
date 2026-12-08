@@ -1,7 +1,8 @@
-// The seeds of each target, and a run of every target on each of its
-// seeds: the gates' native build links and exercises all three entry
-// points, and scripts/fuzz.mbtx takes the seeds from `main.exe seeds`
-// (one `target hex` line each; core has no synchronous file writes).
+// The seeds of the targets in fuzz_ng/, and a run of every target on each
+// of its seeds: the gates' native build of this package links all three
+// entry points with mttp_ng's C stubs and libraries, and scripts/fuzz.mbtx
+// takes the seeds from `moon run fuzz_ng/cmd -- seeds` (one `target hex`
+// line each; core has no synchronous file writes).
 
 ///|
 /// What a client session sends for `requests`, each with `body` when it
@@ -106,9 +107,9 @@ fn main {
       (digit(text[2 * i]) * 16 + digit(text[2 * i + 1])).to_byte()
     })
     let result = match args[2] {
-      "h2_server" => fuzz_h2_server(bytes)
-      "h2_pair" => fuzz_h2_pair(bytes)
-      _ => fuzz_h3_pair(bytes)
+      "h2_server" => @fuzz_ng.fuzz_h2_server(bytes)
+      "h2_pair" => @fuzz_ng.fuzz_h2_pair(bytes)
+      _ => @fuzz_ng.fuzz_h3_pair(bytes)
     }
     println("\{args[2]}: \{result}")
     return
@@ -124,9 +125,9 @@ fn main {
     let (target, bytes) = seed
     ignore(
       match target {
-        "h2_server" => fuzz_h2_server(bytes)
-        "h2_pair" => fuzz_h2_pair(bytes)
-        _ => fuzz_h3_pair(bytes)
+        "h2_server" => @fuzz_ng.fuzz_h2_server(bytes)
+        "h2_pair" => @fuzz_ng.fuzz_h2_pair(bytes)
+        _ => @fuzz_ng.fuzz_h3_pair(bytes)
       },
     )
     runs += 1

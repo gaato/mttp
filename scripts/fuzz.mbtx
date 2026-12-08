@@ -16,10 +16,11 @@ import {
 //   moon run scripts/fuzz.mbtx -- [--gate ng] [SECONDS]
 //                                  (scripts/gates.sh fuzz [--gate ng] [SECONDS])
 //
-// moonc emits C for the native target only when a package sets cc-flags
-// (otherwise 0.10.20 writes machine code directly, which nothing can
-// instrument), so the script sets them in a disposable copy of mttp_core and
-// fuzz/, takes the generated C, and compiles it with clang
+// The fuzz packages are foreign libraries exporting each target under a C
+// name (#export_name). moonc emits C for the native target only when a
+// package sets cc-flags (otherwise it writes machine code directly, which
+// nothing can instrument), so the script sets them in a disposable copy of
+// mttp_core and fuzz/, takes the generated C, and compiles it with clang
 // -fsanitize=fuzzer-no-link,address next to the runtime's C (ASan only) and
 // fuzz/harness.c. The runtime is built with the system allocator, so ASan
 // sees every MoonBit allocation. Each target then runs SECONDS (default 60)
@@ -31,7 +32,7 @@ import {
 // With `--gate ng`, gaato/mttp_ng's C stubs (h2_stub.c, h3_stub.c) are
 // compiled the same way, with pkg-config's flags for the libraries, so
 // their code is instrumented and checked too; the libraries themselves are
-// the system's, linked as they are. The seeds are what `fuzz_ng seeds`
+// the system's, linked as they are. The seeds are what `fuzz_ng/cmd seeds`
 // prints: a real client's bytes for the server target, and short programs
 // for the pairs. This needs the ng gate's libraries and Node (build.js).
 
@@ -49,12 +50,14 @@ let c_flags : Array[String] = [
 
 ///|
 /// What one gate fuzzes: the modules copied, the fuzz package and its
-/// generated C, the C stubs to compile beside it with the pkg-config
-/// modules of their libraries, and the targets.
+/// generated C, the executable that prints the seeds (if any), the C stubs
+/// to compile beside it with the pkg-config modules of their libraries, and
+/// the targets.
 struct Gate {
   modules : Array[String]
   pkg : String
   generated : String
+  seeder : String?
   stubs : Array[(String, Array[String])]
   targets : Array[(String, Array[String], Array[Int32])]
 }
@@ -83,17 +86,19 @@ let full_gate : Gate = {
   modules: ["mttp_core", "fuzz"],
   pkg: "fuzz",
   generated: "gaato/mttp-fuzz/mttp-fuzz.c",
+  seeder: None,
   stubs: [],
   targets,
 }
 
 ///|
-/// gaato/mttp_ng's targets (fuzz_ng/); their seeds come from `fuzz_ng
+/// gaato/mttp_ng's targets (fuzz_ng/); their seeds come from `fuzz_ng/cmd
 /// seeds`, so they name no test sources and no modes.
 let ng_gate : Gate = {
   modules: ["mttp_core", "mttp", "mttp_ng", "fuzz", "fuzz_ng"],
   pkg: "fuzz_ng",
   generated: "gaato/mttp-fuzz-ng/mttp-fuzz-ng.c",
+  seeder: Some("fuzz_ng/cmd"),
   stubs: [
     ("mttp_ng/src/h2/h2_stub.c", ["libnghttp2"]),
     (
@@ -225,7 +230,7 @@ async fn write_seeds(
       seed.write_byte(mode.to_byte())
       seed.write_byte((cut >> 8).to_byte())
       seed.write_byte(cut.to_byte())
-      seed.write_bytes(bytes)
+      seed.write_bytesview(bytes)
       @fs.write_binary("\{dir}/seed-\{count}", seed.to_bytes())
       count += 1
     }
@@ -234,7 +239,7 @@ async fn write_seeds(
 }
 
 ///|
-/// Writes the seeds `fuzz_ng seeds` prints for `name` under `dir`.
+/// Writes the seeds `fuzz_ng/cmd seeds` prints for `name` under `dir`.
 async fn write_printed_seeds(
   printed : String,
   name : String,
@@ -252,7 +257,7 @@ async fn write_printed_seeds(
     let chars = hex_text.to_array()
     for i = 0; i + 1 < chars.length(); i = i + 2 {
       guard (hex(chars[i]), hex(chars[i + 1])) is (Some(h), Some(l)) else {
-        raise FuzzError("fuzz_ng seeds printed a bad line: \{line}")
+        raise FuzzError("fuzz_ng/cmd seeds printed a bad line: \{line}")
       }
       seed.write_byte((h * 16 + l).to_byte())
     }
@@ -303,14 +308,14 @@ async fn fuzz(root : String, seconds : Int32, gate : Gate) -> Unit {
   @fs.write_text(source + "/moon.work", "members = [\{members.join(", ")}]\n")
   let pkg = source + "/" + gate.pkg + "/moon.pkg"
   let pkg_text = @fs.read_text(pkg)
-  let native = "\"native\": {"
-  guard pkg_text.contains(native) else {
-    raise FuzzError("\{gate.pkg}/moon.pkg: no native link options to extend")
+  // The fuzz packages set no options(); the script adds the one it needs.
+  guard !pkg_text.contains("options(") else {
+    raise FuzzError("\{gate.pkg}/moon.pkg: unexpected options()")
   }
   // Any cc-flags make moonc emit C; the flags that matter come below.
   @fs.write_text(
     pkg,
-    pkg_text.replace(old=native, new=native + " \"cc-flags\": \"-g\","),
+    pkg_text + "\noptions(link: { \"native\": { \"cc-flags\": \"-g\" } })\n",
   )
   let vars = {
     "PATH": @env.get_env_var("PATH").unwrap_or("/usr/bin:/bin"),
@@ -363,7 +368,6 @@ async fn fuzz(root : String, seconds : Int32, gate : Gate) -> Unit {
         ..c_flags,
         includes,
         "-fsanitize=fuzzer-no-link,address",
-        "-Dmain=mttp_fuzz_unused_main",
         "-w",
         "-c",
         generated,
@@ -407,15 +411,15 @@ async fn fuzz(root : String, seconds : Int32, gate : Gate) -> Unit {
     }
   }
   // The seeds the fuzz package prints, for gates whose targets have them.
-  let printed = if gate.pkg == "fuzz" {
-    ""
-  } else {
-    command(
-      "moon",
-      ["run", "--target", "native", gate.pkg, "--", "seeds"],
-      cwd=source,
-      env=vars,
-    )
+  let printed = match gate.seeder {
+    None => ""
+    Some(seeder) =>
+      command(
+        "moon",
+        ["run", "--target", "native", seeder, "--", "seeds"],
+        cwd=source,
+        env=vars,
+      )
   }
   let artifacts = repo + "/_build/fuzz"
   @fs.mkdir(artifacts, recursive=true, allow_existing=true)
