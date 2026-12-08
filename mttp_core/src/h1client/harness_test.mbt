@@ -248,7 +248,7 @@ async fn Peer::request(self : Peer) -> Received? {
         let take = (n - body.length().to_int64())
           .min(self.pending.length().to_int64())
           .to_int()
-        body.write_bytes(self.pending[:take])
+        body.write_bytesview(self.pending[:take])
         self.pending = self.pending[take:].to_owned()
       }
     Chunked => {
@@ -259,7 +259,7 @@ async fn Peer::request(self : Peer) -> Received? {
         }
         let decoded = decoder.feed(self.pending)
         for chunk in decoded.chunks {
-          body.write_bytes(chunk)
+          body.write_bytesview(chunk)
         }
         self.pending = self.pending[decoded.consumed:].to_owned()
         if decoded.done {

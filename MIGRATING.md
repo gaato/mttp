@@ -421,7 +421,7 @@ async fn body_before(conn : @http.ServerConnection) -> Unit {
       conn.send_response(413, "Content Too Large")
       return
     }
-    buffer.write_bytes(chunk)
+    buffer.write_bytesview(chunk)
   }
   conn.send_response(200, "OK")
   conn.write(buffer.to_bytes())

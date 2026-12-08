@@ -56,7 +56,7 @@ test "body faults cut chunks at the requested offset and close once" {
     let failed = try {
       d.run(() => {
         while stream.read_some() is Some(chunk) {
-          out.write_bytes(chunk)
+          out.write_bytesview(chunk)
         }
       })
       false

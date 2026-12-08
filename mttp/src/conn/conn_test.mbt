@@ -21,7 +21,9 @@ async test "guarded HTTP dial refuses resolved localhost before sending any requ
     try
       @mttp_core.Backend::send(
         engine,
-        @mttp_core.Request::get("http://\{host}:\{port_of(server.local_addr())}/"),
+        @mttp_core.Request::get(
+          "http://\{host}:\{port_of(server.local_addr())}/",
+        ),
         @mttp_core.SendOptions::default(),
       )
     catch {

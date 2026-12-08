@@ -52,7 +52,7 @@ pub fn PoolState::new(
     max_per_origin,
     idle_max_ms,
     max_connection_age_ms,
-    parked: @persistent.HashMap::new(),
+    parked: @persistent.HashMap::empty(),
     closed: false,
   }
 }
@@ -96,7 +96,7 @@ pub fn PoolState::sweep(self : PoolState, now~ : Int64) -> PoolChange {
       parked = if kept.is_empty() {
         parked.remove(origin)
       } else {
-        parked.add(origin, kept)
+        parked.insert(origin, kept)
       }
     }
   }
@@ -123,7 +123,7 @@ pub fn PoolState::take(
       let parked = if kept.is_empty() {
         change.state.parked.remove(origin)
       } else {
-        change.state.parked.add(origin, kept)
+        change.state.parked.insert(origin, kept)
       }
       return (
         { ..change, state: { ..change.state, parked, }, },
@@ -144,7 +144,9 @@ pub fn PoolState::put(
   now~ : Int64,
 ) -> PoolChange {
   let change = self.sweep(now~)
-  let entries = change.state.parked.get(origin).unwrap_or(@vector.Vector::new())
+  let entries = change.state.parked
+    .get(origin)
+    .unwrap_or(@vector.Vector::empty())
   if self.closed ||
     self.max_per_origin <= 0 ||
     self.idle_max_ms <= 0 ||
@@ -156,7 +158,7 @@ pub fn PoolState::put(
     ..change,
     state: {
       ..change.state,
-      parked: change.state.parked.add(origin, entries.push(entry)),
+      parked: change.state.parked.insert(origin, entries.push(entry)),
     },
   }
 }
@@ -172,7 +174,7 @@ pub fn PoolState::drain(self : PoolState) -> PoolChange {
     }
   }
   {
-    state: { ..self, closed: true, parked: @persistent.HashMap::new(), },
+    state: { ..self, closed: true, parked: @persistent.HashMap::empty(), },
     close: @vector.Vector(close[:]),
   }
 }

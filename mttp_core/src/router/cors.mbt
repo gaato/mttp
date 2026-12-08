@@ -98,7 +98,7 @@ fn exposable(names : Array[String]) -> Array[String] {
     if safelisted_response_headers.contains(key) || seen.contains(key) {
       continue
     }
-    seen.add(key)
+    seen.insert(key)
     out.push(name)
   }
   out

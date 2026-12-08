@@ -29,7 +29,7 @@ fn encoded(bytes : Bytes, coding : @codings.Coding) -> Bytes raise {
   let mut ended = false
   for ;; {
     match encoder.pull() {
-      Slice(bytes) => out.write_bytes(bytes)
+      Slice(bytes) => out.write_bytesview(bytes)
       NeedInput => {
         assert_false(ended)
         encoder.end()
@@ -343,7 +343,7 @@ test "compress negotiates each encoder and preserves representation attributes" 
         match decoder.pull() {
           Slice(bytes) => {
             assert_true(bytes.length() <= 65536)
-            out.write_bytes(bytes)
+            out.write_bytesview(bytes)
           }
           NeedInput => decoder.end()
           Done => break

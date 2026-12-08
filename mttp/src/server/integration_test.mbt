@@ -58,7 +58,7 @@ async fn raw(address : String, bytes : Bytes) -> String {
   tcp.write(bytes)
   let out = Buffer()
   while tcp.read() is Some(bytes) {
-    out.write_bytes(bytes)
+    out.write_bytesview(bytes)
     assert_true(out.length() <= 1048576)
   }
   @utf8.decode(out.to_bytes())

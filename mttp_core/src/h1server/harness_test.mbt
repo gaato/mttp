@@ -193,7 +193,7 @@ async fn Client::response(
         let take = (n - body.length().to_int64())
           .min(self.pending.length().to_int64())
           .to_int()
-        body.write_bytes(self.pending[:take])
+        body.write_bytesview(self.pending[:take])
         self.pending = self.pending[take:].to_owned()
       }
     Chunked => {
@@ -204,7 +204,7 @@ async fn Client::response(
         }
         let decoded = decoder.feed(self.pending)
         for chunk in decoded.chunks {
-          body.write_bytes(chunk)
+          body.write_bytesview(chunk)
         }
         self.pending = self.pending[decoded.consumed:].to_owned()
         if decoded.done {
@@ -213,10 +213,10 @@ async fn Client::response(
       }
     }
     UntilClose => {
-      body.write_bytes(self.pending)
+      body.write_bytesview(self.pending)
       self.pending = b""
       while self.fill() {
-        body.write_bytes(self.pending)
+        body.write_bytesview(self.pending)
         self.pending = b""
       }
     }
@@ -239,10 +239,10 @@ async fn Client::expect(
 /// Everything left until EOF, as text.
 async fn Client::rest(self : Client) -> String {
   let out = Buffer()
-  out.write_bytes(self.pending)
+  out.write_bytesview(self.pending)
   self.pending = b""
   while self.conn.read(max_len=65536) is Some(bytes) {
-    out.write_bytes(bytes)
+    out.write_bytesview(bytes)
   }
   @utf8.decode(out.to_bytes())
 }

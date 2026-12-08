@@ -25,7 +25,7 @@ test "decoded reader drains through upstream EOF and header rewrite is immutable
             decoder,
           )
           is Some(bytes) {
-      out.write_bytes(bytes)
+      out.write_bytesview(bytes)
     }
     assert_eq(out.to_bytes(), b"hello, hello, hello")
     assert_eq(cursor.val, 2)

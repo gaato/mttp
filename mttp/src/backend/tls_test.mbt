@@ -94,7 +94,7 @@ async fn read_head(conn : &@rt.Conn) -> String {
   let buffer = Buffer()
   while buffer.length() < 16384 {
     guard conn.read(max_len=1) is Some(bytes) else { fail("EOF before head") }
-    buffer.write_bytes(bytes)
+    buffer.write_bytesview(bytes)
     if buffer.to_bytes().has_suffix(b"\r\n\r\n") {
       return @utf8.decode(buffer.to_bytes())
     }
@@ -207,7 +207,9 @@ async test "socket TLS handshake deadline stays in Dial and leaves no idle conne
     defer backend.close()
     try
       backend.send(
-        @mttp_core.Request::get("https://localhost:\{port_of(listener.local_addr())}"),
+        @mttp_core.Request::get(
+          "https://localhost:\{port_of(listener.local_addr())}",
+        ),
         @mttp_core.SendOptions::default(),
       )
     catch {
@@ -490,7 +492,10 @@ async fn with_closing_tls_server(
           })
         }
       })
-      action("https://localhost:\{port_of(listener.local_addr())}/", connections)
+      action(
+        "https://localhost:\{port_of(listener.local_addr())}/",
+        connections,
+      )
       group.return_immediately()
     })
   })

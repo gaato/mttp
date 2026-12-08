@@ -477,10 +477,9 @@ async test "socket first read failure and false empty stream write no head" {
     defer backend.close()
     try
       backend.send(
-        @mttp_core.Request::post("http://127.0.0.1:\{port_of(listener.local_addr())}").body_stream(
-          source,
-          length?=if failing { None } else { Some(0L) },
-        ),
+        @mttp_core.Request::post(
+          "http://127.0.0.1:\{port_of(listener.local_addr())}",
+        ).body_stream(source, length?=if failing { None } else { Some(0L) }),
         @mttp_core.SendOptions::default(),
       )
     catch {

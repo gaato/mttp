@@ -54,7 +54,7 @@ test "serve a request" {
     client.write(b"GET / HTTP/1.1\r\nHost: a\r\nHost: b\r\n\r\n")
     let out = Buffer()
     while client.read(max_len=4096) is Some(bytes) {
-      out.write_bytes(bytes)
+      out.write_bytesview(bytes)
     }
     let text = @utf8.decode(out.to_bytes())
     assert_true(text.has_prefix("HTTP/1.1 200 OK\r\n"))
