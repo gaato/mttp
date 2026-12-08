@@ -24,6 +24,7 @@ let adapter : (@fetch.JsRequest, @fetch.JsBackground) -> @fetch.JsPromise = @fet
 )
 
 ///|
+#export_name("fetch")
 pub fn fetch(
   request : @fetch.JsRequest,
   background : @fetch.JsBackground,
@@ -32,6 +33,7 @@ pub fn fetch(
 }
 
 ///|
+#export_name("fetch_with_env")
 pub fn fetch_with_env(
   request : @fetch.JsRequest,
   background : @fetch.JsBackground,
@@ -41,13 +43,15 @@ pub fn fetch_with_env(
 }
 ```
 
-Its `moon.pkg` builds an ES module that exports them:
+`#export_name` exports them, and its `moon.pkg` builds an ES module:
 
 ```text
 supported_targets = "js"
 
+pkgtype(kind: "foreign_library")
+
 options(
-  link: { "js": { "exports": [ "fetch", "fetch_with_env" ], "format": "esm" } },
+  link: { "js": { "format": "esm" } },
 )
 ```
 

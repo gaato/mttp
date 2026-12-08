@@ -194,6 +194,7 @@ let adapter : (@fetch.JsRequest, @fetch.JsBackground) -> @fetch.JsPromise = @fet
 ///|
 /// The Workers entry: associates the bindings with the request, then handles
 /// it.
+#export_name("fetch_with_env")
 pub fn fetch_with_env(
   request : @fetch.JsRequest,
   background : @fetch.JsBackground,

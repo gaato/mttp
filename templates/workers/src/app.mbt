@@ -32,6 +32,7 @@ let adapter : (@fetch.JsRequest, @fetch.JsBackground) -> @fetch.JsPromise = @fet
 
 ///|
 /// Associates the Workers bindings and background scheduler with the request.
+#export_name("fetch_with_env")
 pub fn fetch_with_env(
   request : @fetch.JsRequest,
   background : @fetch.JsBackground,

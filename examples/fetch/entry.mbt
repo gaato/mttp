@@ -6,6 +6,7 @@ let adapter : (@fetch.JsRequest, @fetch.JsBackground) -> @fetch.JsPromise = @fet
 
 ///|
 /// Exported bounded streaming echo for Web Request hosts.
+#export_name("fetch")
 pub fn fetch(
   request : @fetch.JsRequest,
   background : @fetch.JsBackground,
@@ -15,6 +16,7 @@ pub fn fetch(
 
 ///|
 /// Workers entry associating host bindings with this request.
+#export_name("fetch_with_env")
 pub fn fetch_with_env(
   request : @fetch.JsRequest,
   background : @fetch.JsBackground,
