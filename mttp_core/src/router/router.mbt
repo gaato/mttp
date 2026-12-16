@@ -1,14 +1,14 @@
 ///|
 /// A checked collection of endpoints, also usable as an in-process backend.
-pub struct Router {
-  priv endpoints : Array[@endpoint.ServerEndpoint]
-  priv options : ServerOptions
-  priv context : @endpoint.DispatchContext
-  priv clock : &@rt.Clock?
-  priv timer : &@rt.Timer?
-  priv coordination : &@rt.Coordination?
-  priv background : ((async () -> Unit) -> Unit)?
-  priv mut closed : Bool
+struct Router {
+  endpoints : Array[@endpoint.ServerEndpoint]
+  options : ServerOptions
+  context : @endpoint.DispatchContext
+  clock : &@rt.Clock?
+  timer : &@rt.Timer?
+  coordination : &@rt.Coordination?
+  background : ((async () -> Unit) -> Unit)?
+  mut closed : Bool
 }
 
 ///|

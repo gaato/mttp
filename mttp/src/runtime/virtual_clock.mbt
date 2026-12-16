@@ -18,9 +18,9 @@ priv struct VirtualWaiter {
 /// Use `settle(until=...)` to wait for an explicit observation before the next
 /// advance. Periodic work is driven one deadline at a time with
 /// `advance_to_next`, observing its result before advancing again.
-pub struct VirtualClock {
-  priv mut now : Int64
-  priv waiters : Array[VirtualWaiter]
+struct VirtualClock {
+  mut now : Int64
+  waiters : Array[VirtualWaiter]
 }
 
 ///|

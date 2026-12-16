@@ -43,9 +43,7 @@ pub fn H3Error::to_string(Self) -> String
 pub impl Show for H3Error
 
 // Types and methods
-pub struct ClientQuic {
-  // private fields
-}
+type ClientQuic
 pub fn ClientQuic::new(trust? : @trust.Trust) -> Self raise H3Error
 
 #non_exhaustive
@@ -83,9 +81,7 @@ pub fn H3Settings::equal(Self, Self) -> Bool
 pub fn H3Settings::not_equal(Self, Self) -> Bool
 pub fn H3Settings::to_repr(Self) -> @debug.Repr
 
-pub struct QuicConn {
-  // private fields
-}
+type QuicConn
 pub fn QuicConn::addressed_datagrams(Self) -> Array[(String, Bytes)] raise H3Error
 pub fn QuicConn::client(ClientQuic, host~ : String, local_address? : String, remote_address~ : String, settings? : H3Settings, resumption? : Bytes) -> Self raise H3Error
 pub fn QuicConn::close(Self, code? : Int64) -> Unit
@@ -117,14 +113,10 @@ pub fn QuicConn::submit_info(Self, Int64, Array[(String, String)]) -> Unit raise
 pub fn QuicConn::submit_request(Self, Array[(String, String)], body~ : Bool) -> Int64 raise H3Error
 pub fn QuicConn::submit_response(Self, Int64, Array[(String, String)], body~ : Bool) -> Unit raise H3Error
 
-pub struct ServerKeys {
-  // private fields
-}
+type ServerKeys
 pub fn ServerKeys::new() -> Self raise H3Error
 
-pub struct ServerQuic {
-  // private fields
-}
+type ServerQuic
 pub fn ServerQuic::from_pem(chain~ : String, key~ : String, early_data? : Bool) -> Self raise H3Error
 
 // Type aliases

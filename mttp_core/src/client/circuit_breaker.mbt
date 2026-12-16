@@ -26,15 +26,15 @@
 /// count as 1 and a negative `open_ms` as 0. Place it under `Client::new`
 /// (as its `backend`), so each redirect hop and each retry is counted, and
 /// under the Client's retry rules, which leave `CircuitOpen` alone.
-pub struct CircuitBreaker {
-  priv inner : &@mttp_core.Backend
-  priv clock : &@rt.Clock
-  priv config : @control.BreakerConfig
-  priv max_origins : Int32
+struct CircuitBreaker {
+  inner : &@mttp_core.Backend
+  clock : &@rt.Clock
+  config : @control.BreakerConfig
+  max_origins : Int32
   // Insertion order is recency: a used circuit is moved to the end, and
   // the first entry is the one to evict.
-  priv circuits : Map[String, Ref[@control.BreakerState]]
-  priv mut closed : Bool
+  circuits : Map[String, Ref[@control.BreakerState]]
+  mut closed : Bool
 }
 
 ///|

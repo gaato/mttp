@@ -4,7 +4,7 @@
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/gaato/mttp)
 [![License](https://img.shields.io/github/license/gaato/mttp)](LICENSE)
 [![mooncakes](https://img.shields.io/badge/mooncakes-gaato%2Fmttp-blue)](https://mooncakes.io/docs/gaato/mttp)
-[![MoonBit 0.10.22+124d61d05](https://img.shields.io/badge/MoonBit-0.10.22%2B124d61d05-blue)](https://www.moonbitlang.com)
+[![MoonBit 1.0.0-rc2+ca74ebe6d](https://img.shields.io/badge/MoonBit-1.0.0--rc2%2Bca74ebe6d-blue)](https://www.moonbitlang.com)
 
 [MoonBit](https://www.moonbitlang.com/) の HTTP です。クライアント、サーバー、WebSocket を native・wasm・JS ホストで使えます。一つのエンドポイント定義が、そのままハンドラーにも型付きクライアントにも OpenAPI 文書にもなります。全体を外部のテストスイートで照合し、プロトコルの読み取り部をファジングし、HTTP/1 の数値の中核を証明しています。
 
@@ -226,7 +226,7 @@ js ではどちらのクライアントもホストの `fetch` で送り、展�
 
 ## どう確かめているか
 
-push とプルリクエストごとに、[`scripts/gates.sh full`](scripts/gates.sh) が、対応するすべてのターゲット、文書と台帳、そして本物の workerd 上の Workers の例を確かめます。nghttp2・nghttp3・ngtcp2・OpenSSL をリンクする `gaato/mttp_ng` は、それらを入れたジョブで `scripts/gates.sh ng` が Linux と macOS の上で確かめます。毎日の canary が最新と nightly のツールチェーンで同じことを繰り返し、ツールチェーンを固定した別のジョブが相互運用・サニタイザー・ファジング・ベンチマークを回します。ミューテーションテストと証明は手動のゲートです。
+push とプルリクエストごとに、[`scripts/gates.sh full`](scripts/gates.sh) が、対応するすべてのターゲット、文書と台帳、そして本物の workerd 上の Workers の例を確かめます。nghttp2・nghttp3・ngtcp2・OpenSSL をリンクする `gaato/mttp_ng` は、それらを入れたジョブで `scripts/gates.sh ng` が Linux と macOS の上で確かめます。毎日の canary は `latest`・`1.0-rc`・`nightly` で実行します。`latest` が 0.10.22 の間は以前のソケット実装（`1c0f1c41`）を検査し、RC と nightly では現在のソースを検査します。ツールチェーンを固定した別のジョブが相互運用・サニタイザー・ファジング・ベンチマークを回します。ミューテーションテストと証明は手動のゲートです。
 
 - I/O を持たないモジュール、`gaato/mttp_core` と `gaato/mttp_digest` は、wasm-gc・wasm・js・native で同じテストを回します。[scripts/test_manifest.tsv](scripts/test_manifest.tsv) が各パッケージの各ターゲットでのテスト数を記録し、数が記録なしに変わったり、ターゲット間で違ったりするとゲートが落ちます。
 - [conformance](conformance) は、URL の解析を WHATWG URL のテストベクターで、フォームと Cookie を WPT と http-state のデータで、HTTP/1 のコーデックを llhttp のテストと WPT の応答解析の表で、四つのターゲットすべてで照合します。
@@ -250,7 +250,7 @@ mttp が native と wasm で動かすエンジンは HTTP/1.1 を話します。
 
 実験的なパッケージが一つあります。テストで `run_sync` を支える決定的なタスクドライバー `gaato/mttp_core/driver` で、変わりうるコンパイラーの組み込みに頼っているためです。これを import するパッケージは、`moon.pkg` に次を書きます: `options("allow-experimental-packages": [ "gaato/mttp_core/driver" ])`。
 
-`gaato/mttp` は、ツールチェーンがまだ実験的としている `moonbitlang/core/async` の上で動きます。その `run` と `client()` があるので、アプリの `moon.pkg` にその宣言は要りません。タスクを生み出すためなど、core/async を自分で import するコードは宣言します。ゲートは [moonbit-version](moonbit-version) が固定するツールチェーンで回ります。
+`gaato/mttp` は `moonbitlang/core/async` の上で動きます。その `run` と `client()` があるので、アプリの `moon.pkg` にその import は要りません。タスクを生み出すコードなどは core/async を自分で import します。ゲートは [moonbit-version](moonbit-version) が固定するツールチェーンで回ります。
 
 ## ライセンス
 

@@ -14,9 +14,7 @@ pub fn fail_sends(&@mttp_core.Backend, @mttp_core.TransportError, times? : Int32
 // Errors
 
 // Types and methods
-pub struct BackendStub {
-  // private fields
-}
+type BackendStub
 pub fn BackendStub::close(Self) -> Unit
 pub fn BackendStub::expect(Self, (@mttp_core.Request) -> Bool, Canned) -> Self
 pub fn BackendStub::new() -> Self

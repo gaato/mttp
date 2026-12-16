@@ -1,9 +1,9 @@
 ///|
 /// String <-> T for path, query, header and cookie values.
-pub struct TextCodec[T] {
-  priv decode_ : (String) -> T raise DecodeFailure
-  priv encode_ : (T) -> String
-  priv schema_ : Schema
+struct TextCodec[T] {
+  decode_ : (String) -> T raise DecodeFailure
+  encode_ : (T) -> String
+  schema_ : Schema
 }
 
 ///|
@@ -89,10 +89,10 @@ pub let string : TextCodec[String] = TextCodec::new(
 /// of raising, so it can be composed in a top-level definition; `validate`
 /// moves them into the schema, where the endpoint definition checker refuses
 /// them.
-pub struct Validator[T] {
-  priv check : (T) -> String?
-  priv keywords : Map[String, Json]
-  priv problems : Array[String]
+struct Validator[T] {
+  check : (T) -> String?
+  keywords : Map[String, Json]
+  problems : Array[String]
 }
 
 ///|

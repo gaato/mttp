@@ -80,7 +80,7 @@ test "informational heads neither end an upload nor start the head limit" {
         // Wait for the rest of the body before the final answer.
         let rest = Buffer()
         while !rest.to_bytes().has_suffix(b"0\r\n\r\n") {
-          rest.write_bytes(peer.conn.read(max_len=65536).unwrap())
+          rest.write_bytesview(peer.conn.read(max_len=65536).unwrap())
         }
         peer.respond(b"HTTP/1.1 204 No Content\r\n\r\n")
         ignore(peer.request())

@@ -29,7 +29,7 @@ async test "socket upgrade holds its only admission slot past the handler deadli
       )
       let out = Buffer()
       while !out.to_bytes().has_suffix(b"\r\n\r\n") {
-        out.write_bytes(tcp.read().unwrap())
+        out.write_bytesview(tcp.read().unwrap())
       }
       assert_true(out.to_bytes().has_prefix(b"HTTP/1.1 101 "))
       @async.with_task_group(group => {
@@ -89,7 +89,7 @@ async test "upgraded sockets send 1001 on stop and are closed at drain expiry" {
         @async.with_timeout(drain + 1000, () => stopped(server))
         let out = Buffer()
         while tcp.read() is Some(bytes) {
-          out.write_bytes(bytes)
+          out.write_bytesview(bytes)
         }
         if drain > 250 {
           assert_eq(out.to_bytes(), b"\x88\x02\x03\xe9")

@@ -6,7 +6,7 @@ async test "connect echoes masked messages over an independent TCP peer and nego
       defer listener.close()
       @async.with_task_group(group => {
         let peer = group.spawn(() => {
-          let (tcp, _) = listener.accept()
+          let tcp = listener.accept()
           defer tcp.close()
           let head = @utf8.decode(tcp.read_until(b"\r\n\r\n").unwrap())
           let mut key = ""
@@ -39,7 +39,7 @@ async test "connect echoes masked messages over an independent TCP peer and nego
           config=@h1client.ClientConfig::default(),
         )
         defer backend.close()
-        let url = "ws://\{listener.addr}/echo"
+        let url = "ws://\{listener.local_addr()}/echo"
         let session = if default_backend {
           @ws.connect(url, subprotocols=["echo"])
         } else {

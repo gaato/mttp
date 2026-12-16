@@ -385,14 +385,14 @@ pub(all) struct ReadPart {
 
 ///|
 /// Owns a multipart source. Pull sequentially and close when stopping early.
-pub struct MultipartReader {
-  priv source : &@mttp_core.BodyStream
-  priv scanner : Scanner
-  priv mut chunk : Bytes
-  priv mut offset : Int32
-  priv mut generation : Int32
-  priv mut active : Bool
-  priv mut closed : Bool
+struct MultipartReader {
+  source : &@mttp_core.BodyStream
+  scanner : Scanner
+  mut chunk : Bytes
+  mut offset : Int32
+  mut generation : Int32
+  mut active : Bool
+  mut closed : Bool
 }
 
 ///|

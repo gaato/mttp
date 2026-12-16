@@ -9,11 +9,11 @@ priv struct Entry {
 /// In-memory LRU, bounded across all keys and variants. The byte budget
 /// counts bodies and UTF-16 URL, credential and header storage (two bytes
 /// per code unit), so empty bodies cannot bypass the byte bound.
-pub struct MemoryStore {
-  priv entries : Array[Entry]
-  priv max_entries : Int32
-  priv max_bytes : Int64
-  priv mut bytes : Int64
+struct MemoryStore {
+  entries : Array[Entry]
+  max_entries : Int32
+  max_bytes : Int64
+  mut bytes : Int64
 }
 
 ///|

@@ -9,12 +9,12 @@ pub struct WsDoc {
 
 ///|
 /// One definition for server, client, in-process transport and test doubles.
-pub struct WsEndpoint[S, I, In, Out] {
-  priv handshake : Endpoint[S, I, NoError, Unit, @client.Buffered]
-  priv incoming : WsCodec[In]?
-  priv outgoing : WsCodec[Out]?
-  priv protocols : Array[String]
-  priv origins : @handshake.OriginPolicy
+struct WsEndpoint[S, I, In, Out] {
+  handshake : Endpoint[S, I, NoError, Unit, @client.Buffered]
+  incoming : WsCodec[In]?
+  outgoing : WsCodec[Out]?
+  protocols : Array[String]
+  origins : @handshake.OriginPolicy
 }
 
 ///|

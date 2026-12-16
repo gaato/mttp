@@ -53,11 +53,7 @@ import {
 } for "test"
 
 options(
-  "allow-experimental-packages": [
-    "moonbitlang/core/async",
-    "moonbitlang/core/async/socket",
-    "gaato/mttp_core/driver",
-  ],
+  "allow-experimental-packages": [ "gaato/mttp_core/driver" ],
   targets: {
     "compression.mbt": [ "native", "wasm" ],
     "compression_wbtest.mbt": [ "native", "wasm" ],

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the repository's gates on one toolchain: the one moon on PATH runs,
-# which moonbit-version pins (CI uses the image of that version; canary.yml
-# runs these gates on the latest and nightly images). The modules and what
+# which moonbit-version pins. CI uses the image of that version. The canary
+# uses the latest, 1.0-rc and nightly images. The modules and what
 # each may depend on are listed in scripts/modules.tsv, whose gate column
 # says which of `full` and `ng` links and tests each module. Checks that
 # only read text or type-check (fmt, info, interfaces, architecture, docs)
@@ -114,17 +114,12 @@
 #                                           ng gate's libraries too
 #
 # This launcher is bash, unlike the .mbtx scripts beside it: it runs `moon`
-# itself, on every toolchain including nightly; it filters the experimental
-# warning every .mbtx prints, which a .mbtx cannot do for its own output; and
-# it runs npm for the workerd gate.
+# itself, on every toolchain including nightly, and it runs npm for the
+# workerd gate.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ALL_TARGETS=(wasm-gc wasm js native)
-# .mbtx front matter cannot list experimental packages, so every script that
-# imports moonbitlang/core/async prints this warning (see scripts/modules.tsv);
-# it is dropped from script output and nothing else is.
-SCRIPT_WARNING='Package `moon/test/single` depends on experimental package `moonbitlang/core/async'
 
 failures=()
 fail() { echo "FAIL: $*" >&2; failures+=("$*"); }
@@ -133,12 +128,8 @@ step() { echo "+ $*"; "$@" || fail "$*"; }
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; exit 2; }
 
-# Runs a script with `moon run`, without the warning above.
-script() {
-  local status
-  { moon run "$@" 2>&1 1>&3 3>&- | { grep -v -F "$SCRIPT_WARNING" >&2 || :; }; status=${PIPESTATUS[0]}; } 3>&1
-  return "$status"
-}
+# Runs a script with `moon run`.
+script() { moon run "$@"; }
 
 print_versions() {
   echo "+ moon version --all"
@@ -208,6 +199,8 @@ static_gates() {
   # Canary compilers report their differences without rewriting pinned goldens.
   if moon version --all | grep -qF -- "$(cat moonbit-version)"; then
     step script scripts/check_schemagen.mbtx
+  else
+    step script scripts/check_schemagen.mbtx -- --canary
   fi
   step script scripts/gen_apispec.mbtx -- --check
   step script scripts/gen_endpoint_maps.mbtx -- --check

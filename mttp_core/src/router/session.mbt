@@ -5,10 +5,10 @@ pub using @cookie {type SameSite}
 ///|
 /// Mutable request-local string values. The signed cookie is readable by the
 /// client; never store secrets here. Changes are written when the head returns.
-pub struct Session {
-  priv values : Map[String, String]
-  priv max_bytes : Int32
-  priv mut dirty : Bool
+struct Session {
+  values : Map[String, String]
+  max_bytes : Int32
+  mut dirty : Bool
 }
 
 ///|

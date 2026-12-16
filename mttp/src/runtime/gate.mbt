@@ -1,8 +1,8 @@
 ///|
 /// An admission gate backed by a cancellable async semaphore.
-pub struct SemaphoreGate {
-  priv semaphore : @semaphore.Semaphore
-  priv mut held : Int32
+struct SemaphoreGate {
+  semaphore : @semaphore.Semaphore
+  mut held : Int32
 }
 
 ///|

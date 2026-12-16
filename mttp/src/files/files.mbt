@@ -105,7 +105,7 @@ async fn serve(
       return plain(500)
     }
   }
-  let tag = "\"\{size.to_string(radix=16)}-\{mtime.sec().to_string(radix=16)}.\{mtime.nsec().to_string(radix=16)}\""
+  let tag = "\"\{size.to_string(radix=16)}-\{mtime.sec().to_string(radix=16)}.\{mtime.subsec_nanos().to_string(radix=16)}\""
   let etag = if ranges { tag } else { "W/" + tag }
   let mut validators = @mttp_core.Headers::of([("etag", etag)])
   if !cache_control.is_empty() {

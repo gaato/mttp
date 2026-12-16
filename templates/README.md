@@ -23,7 +23,9 @@ The repository checks these directories with
 `moon.work` and `scripts/modules.tsv`: they are copied applications, not
 published modules or workspace examples. The gate stages fresh copies under
 `_build/` with local dependencies, checks pins, checks and tests each target,
-and builds the entry points. `--self-test` verifies that changed pins fail.
+and builds the entry points. The API server's Dockerfile is checked against
+`moonbit-version` because its builder can differ from the local compiler.
+`--self-test` verifies that changed module and image pins fail.
 The docs audit discovers their Markdown automatically. The template gate
 checks their tests directly, so they need no test manifest or test-layout
 exceptions.

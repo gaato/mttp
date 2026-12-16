@@ -195,11 +195,13 @@ async test "generated version matches the module release version" {
 
 ///|
 async fn test_directory() -> String {
-  let result = @shell.Cmd("mktemp", [
-    "-d", "/var/tmp/mttp-schemagen-test.XXXXXXXX",
-  ]).output()
-  result.check()
-  result.stdout().trim().to_owned()
+  let result = @process.run(
+    "mktemp",
+    ["-d", "/var/tmp/mttp-schemagen-test.XXXXXXXX"],
+    stdout=Collect,
+    accepted_exit_code=code => code == 0,
+  )
+  result.stdout_text().trim().to_owned()
 }
 
 ///|
@@ -322,11 +324,19 @@ async test "freshly generated collision and response fixtures compile and execut
       "members = [\".\", \{quoted(local_core)}]\n",
     )
   }
-  let result = @shell.Cmd("moon", [
-    "-C", dir, "test", "-p", "schemagen/fixture", "--target", "wasm", "--deny-warn",
-  ]).output(timeout_ms=60000)
-  assert_eq(result.exit_code(), 0, msg=result.stdout() + result.stderr())
-  assert_true(result.stdout().contains("Total tests: 3, passed: 3, failed: 0."))
+  let result = @async.with_timeout(60000, () => {
+    @process.run(
+      "moon",
+      [
+        "-C", dir, "test", "-p", "schemagen/fixture", "--target", "wasm", "--deny-warn",
+      ],
+      stdout=Collect,
+      stderr=Collect,
+    )
+  })
+  let stdout = result.stdout_text()
+  assert_eq(result.exit_code, 0, msg=stdout + result.stderr_text())
+  assert_true(stdout.contains("Total tests: 3, passed: 3, failed: 0."))
 }
 
 ///|

@@ -72,9 +72,7 @@ pub fn H2Event::equal(Self, Self) -> Bool
 pub fn H2Event::not_equal(Self, Self) -> Bool
 pub fn H2Event::to_repr(Self) -> @debug.Repr
 
-pub struct H2Session {
-  // private fields
-}
+type H2Session
 pub fn H2Session::can_open(Self) -> Bool
 pub fn H2Session::client(settings? : H2Settings) -> Self raise H2Error
 pub fn H2Session::consume_connection(Self, Int32) -> Unit

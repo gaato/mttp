@@ -18,15 +18,15 @@ let retry_budget_ring : Int32 = retry_budget_slots + 1
 /// `min_per_second` times the window in seconds plus `percent` of the
 /// deposits in the window. Time comes from the Client's clock. Pass the same
 /// budget to several Clients to share it.
-pub struct RetryBudget {
-  priv unlimited : Bool
-  priv percent : Double
-  priv min_per_second : Int32
-  priv window_ms : Int64
-  priv slot_ms : Int64
-  priv starts : FixedArray[Int64]
-  priv deposits : FixedArray[Int32]
-  priv withdrawals : FixedArray[Int32]
+struct RetryBudget {
+  unlimited : Bool
+  percent : Double
+  min_per_second : Int32
+  window_ms : Int64
+  slot_ms : Int64
+  starts : FixedArray[Int64]
+  deposits : FixedArray[Int32]
+  withdrawals : FixedArray[Int32]
 }
 
 ///|

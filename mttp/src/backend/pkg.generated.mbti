@@ -14,9 +14,7 @@ import {
 // Errors
 
 // Types and methods
-pub struct AsyncBackend {
-  // private fields
-}
+type AsyncBackend
 pub fn AsyncBackend::close(Self) -> Unit
 pub fn AsyncBackend::idle_connections(Self) -> Int32
 pub fn AsyncBackend::new(config? : @h1client.ClientConfig, trust? : @trust.Trust, clock? : &@rt.Clock, timer? : &@rt.Timer, dictionaries? : @dictionary.DictionaryStore, dictionary_partition? : String, max_connection_age_ms? : Int32) -> Self

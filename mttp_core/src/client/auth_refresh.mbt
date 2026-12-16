@@ -52,17 +52,17 @@ priv struct Flight {
 /// `SendOptions` pass through unchanged, so each of the two sends gets the
 /// attempt deadline. Place it under `Client::new` (as its `backend`), so a
 /// Client retry starts from the wrapper again.
-pub struct AuthRefresh {
-  priv inner : &@mttp_core.Backend
-  priv origin : @mttp_core.Url
-  priv coordination : &@rt.Coordination
-  priv refresh : async () -> Unit
-  priv apply : (@mttp_core.Request) -> @mttp_core.Request
+struct AuthRefresh {
+  inner : &@mttp_core.Backend
+  origin : @mttp_core.Url
+  coordination : &@rt.Coordination
+  refresh : async () -> Unit
+  apply : (@mttp_core.Request) -> @mttp_core.Request
   // Successful refreshes so far; a request sent under an older value was
   // sent with credentials that are gone.
-  priv mut generation : Int64
-  priv mut flight : Flight?
-  priv mut closed : Bool
+  mut generation : Int64
+  mut flight : Flight?
+  mut closed : Bool
 }
 
 ///|

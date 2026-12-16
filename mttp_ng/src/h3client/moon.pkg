@@ -25,13 +25,3 @@ import {
 } for "wbtest"
 
 supported_targets = "native"
-
-options(
-  "allow-experimental-packages": [
-    "moonbitlang/core/async",
-    "moonbitlang/core/async/cond_var",
-    "moonbitlang/core/async/fs",
-    "moonbitlang/core/async/socket",
-    "moonbitlang/core/async/types",
-  ],
-)

@@ -94,7 +94,7 @@
 ///     )
 ///     let out = Buffer()
 ///     while client.read(max_len=4096) is Some(bytes) {
-///       out.write_bytes(bytes)
+///       out.write_bytesview(bytes)
 ///     }
 ///     assert_true(out.to_bytes().has_suffix(b"http://example.test/hello"))
 ///     ignore(task.wait())

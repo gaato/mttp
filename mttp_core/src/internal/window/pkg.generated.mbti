@@ -28,9 +28,7 @@ pub fn FixedStep::equal(Self, Self) -> Bool
 pub fn FixedStep::not_equal(Self, Self) -> Bool
 pub fn FixedStep::to_repr(Self) -> @debug.Repr
 
-pub struct Sliding {
-  // private fields
-}
+type Sliding
 
 pub enum SlidingStep {
   Admit(Sliding, remaining~ : Int32, reset_ms~ : Int32)

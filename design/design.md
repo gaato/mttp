@@ -19,7 +19,10 @@ Items still marked **[needs-prototype]** are settled during implementation; rema
 | Consumer ports (discord REST, GitHub, OpenAI SSE, URL join, bridge) | `wf2/consumer-migration` | 4 targets × 2 toolchains |
 | Final-review probes | `v4/ne`, `v4/rev` | F52–F54 |
 
-Toolchain now: MoonBit 0.10.22 (`moon version --all` reports `0.10.22+124d61d05`), moved from 0.10.21 on 2026-11-21. It is pinned; `moon self-update` is not used, and newer toolchains are tried by canaries only (§5.6).
+The 2026-12-16 pin is MoonBit 1.0.0-rc2+ca74ebe6d (moon and moonrun `454d7df`).
+The server uses `local_addr()` and reads the peer from `remote_addr()` on the connection
+returned by `accept()`. The 0.10.22 canary runs the previous socket implementation
+(`1c0f1c41`). The RC and nightly channels check current sources.
 
 The 0.10.22 upgrade was checked against the bundled core interfaces versus
 0.10.21+06da1ed44:
@@ -138,13 +141,13 @@ Made by the user on 2026-11-08. They supersede the 2026-10-24 rows marked † in
 | Policy layer | **`gaato/mttp` 0.1.0** depends on gaato/http and core only: client, retry, rate limits, cookies, SSE reader, multipart, schema, endpoint, router, OpenAPI, test stubs. **`gaato/mttp_digest` 0.1.0** stays as it is. | M-01 |
 | Facade | **`quick` is dropped**, together with `client.quick_request` and the root `new_client` factory. One-liners belong to `moonbitlang/core/async/http`. That client has no bound on the response head, accepts Content-Length together with Transfer-Encoding and decodes only gzip, so it is for trusted, throwaway use only; this document and the READMEs say so. | §0.2 "Facade"; M-06, Q3 |
 | Why core/async/http is not the foundation | No head-size bound, CL+TE accepted, gzip only, connection reuse still provisional (F65). A general lower layer cannot be built on it; gaato/http keeps its own codec and engines and uses core/async only through http-async's adapters. | — |
-| Runtime | **Stage R executes now**, on MoonBit 0.10.21 and `moonbitlang/core/async`. `moonbitlang/async` is forbidden in every module (gate, §5.13). Old-stack graphs (anything still on gaato/http ≤ 0.5 or http-async ≤ 0.5) are frozen: they are not patched onto core/async (Q15, G-06 answered with option (b)). | the former Stage R; G-06, Q15 |
+| Runtime | **Stage R executes now**, on MoonBit 1.0.0-rc2 and `moonbitlang/core/async`. `moonbitlang/async` is forbidden in every module (gate, §5.13). Old-stack graphs (anything still on gaato/http ≤ 0.5 or http-async ≤ 0.5) are frozen: they are not patched onto core/async (Q15, G-06 answered with option (b)). | the former Stage R; G-06, Q15 |
 | Metadata | Request and response metadata stay `Attributes` with typed keys. MoonBit has no TypeId, so a type-keyed map in the style of hyper's Extensions cannot be built soundly. | — |
 | Compression | Engines move raw bytes only. Decoding is the `@codings.Decompress` Backend wrapper, encoding the `@codings.compress` Handler wrapper, both in http-async. Bounds are two-level: the engine counts wire bytes, the mttp Client counts decoded bytes (§5.2). RFC 9842 dictionaries ride on the same wrappers: `Decompress` given a `@dictionary.DictionaryStore` (mttp_core, I/O-free, with `cache`, `urlpattern` and `sf` beneath it), and `dictionary_compress`, a superset of `compress`. | C-13 (`decompress` option) |
 | Experimental packages | A stable module may hold experimental packages. They declare `options(experimental: true)` in moon.pkg, and every importer opts in by listing them, as in `options("allow-experimental-packages": ["gaato/http/h1client"])` (list form only; `true` is refused by the gate; the workspace PR confirms the list form). gaato/http's `h1client`, `h1server` and `driver` start experimental, and so do mttp's endpoint layer, router, apispec and openapi. | principle 8 (old) |
 | PRs | **PR #2 is superseded** by a stack of PRs from `main`, each ≲ 5k lines and passing every gate on its own (§7.1). They merge after the gates pass and the Codex review findings are resolved. PR #2 is closed with a link to the stack; its branch stays as the reference. Nothing is published from the PRs; publishing is a separate, owner-approved step: the train of §8.2, and since 2026-11-12 a pushed release tag (§5.8). | §0.2 "PRs" (kept in spirit) |
 | Rewrite or keep | Chosen per component by quality, from "move as is" to "rewrite" (§7.2). Starting from zero is allowed where the reference is weak. | — |
-| Toolchain | 0.10.22+124d61d05, pinned. The `%async` intrinsics used by the Driver exist in 0.10.20 and are confined to one file (§5.6). When the pin moves, each module's changelog entry for that release says whether its previous release still builds on the new toolchain and on which targets, checked by building it from the registry: a downstream module otherwise meets a compile error inside our package with no pointer to the fix (requesto met `ConnIo` on gaato/mttp 0.4.0 under 0.10.21). | §5.6 toolchain pins |
+| Toolchain | 1.0.0-rc2+ca74ebe6d, pinned. The `%async` intrinsics used by the Driver exist in 0.10.20 and are confined to one file (§5.6). When the pin moves, each module's changelog entry for that release says whether its previous release still builds on the new toolchain and on which targets, checked by building it from the registry: a downstream module otherwise meets a compile error inside our package with no pointer to the fix (requesto met `ConnIo` on gaato/mttp 0.4.0 under 0.10.21). | §5.6 toolchain pins |
 | OpenAPI version | (2026-11-11) **3.1 now, ready for 3.2.** Code generators cannot read 3.2 yet: openapi-generator's parser, swagger-parser 2.1.48, rejects a 3.2 document, and Redoc reads up to 3.1. A document other languages cannot generate clients from loses the point of one definition for server, client and docs. Ready for 3.2 means each sequential item is already described in 3.2's shape: an SSE event is `x-oai-itemSchema` (the OpenAPI Initiative's registered extension for `itemSchema` before 3.2) with string `event`/`data`/`id`, integer `retry` and the JSON payload as `contentSchema` of `data`. Moving to 3.2 renames that member to `itemSchema` and changes the version field. | P-11 (3.1-only needs-user-input), the OpenAPI half of open question 2 (§12), `x-mttp-sse-data-schema` |
 
 ### 0.2 Original decisions (2026-10-24)
@@ -239,7 +242,7 @@ The root package's alias is `@mttp_core`, so it no longer collides with `moonbit
 
 ### 3.3 Packages of gaato/mttp: I/O and the app's entry
 
-Every package that imports core/async lists the exact core/async packages it uses in `allow-experimental-packages`.
+core/async is not experimental after MoonBit 0.10.22 (core of 2026-11-23), so its importers list no opt-in; until then each listed the exact core/async packages it used in `allow-experimental-packages`.
 
 | Package | Targets | Responsibility | Source in PR #2 |
 |---|---|---|---|
@@ -1093,7 +1096,7 @@ pub fn verify(docs : Array[@endpoint.EndpointDoc]) -> Array[@endpoint.Definition
 
 ### 4.11 gaato/mttp
 
-Every package here opts in to the core/async packages it uses with the list form of `allow-experimental-packages`. No public signature names a core/async type (principle 9); the mbti gate checks it.
+Until MoonBit 0.10.22 every package here opted in to the core/async packages it used with the list form of `allow-experimental-packages`; core/async is not experimental after it. No public signature names a core/async type (principle 9); the mbti gate checks it.
 
 ```moonbit
 // runtime (native, wasm, js)
@@ -1366,7 +1369,7 @@ CI lists packages per target and **asserts the test count per package and target
 
 ### 5.6 Churn policy
 
-- **Toolchain.** Pinned to 0.10.22+124d61d05 (`moonbit-version`); `moon self-update` is not used. Daily canaries run the latest toolchain and diff `driver/intrinsics.mbt` against core's `async_primitive.mbt`, so an intrinsic change is seen before it breaks the Driver.
+- **Toolchain.** Pinned to 1.0.0-rc2+ca74ebe6d (`moonbit-version`). The RC and nightly canaries compile and test the Driver. At the RC2 pin the four signatures in `driver/intrinsics.mbt` still match core's `async_primitive.mbt`. The 0.10.22 canary checks the previous implementation.
 - **Warnings.** `moon check --deny-warn` on all targets. Async-typed parameters take arrow lambdas (F6, F54); the driver package sets `-unused_async`.
 - **Deprecated forms** the toolchain warns about (`#derive`, `clamped_view`, `Map([])`, `Json(v)`, `to_owned`, Debug instead of Show) are fixed at once, and the generators emit the new forms.
 - **Snapshots.** mbti per package and target; diffs are reviewed in every PR.
@@ -1486,7 +1489,7 @@ Module-level allowed imports live in `scripts/modules.tsv`; the gates read it, s
 | `type_contracts` | Compile-fail fixtures from an external package: a Streaming endpoint refuses a Buffered request; `as_both` refuses streaming readers. |
 | `interop` (`scripts/gates.sh interop`, not in `full`) | Third-party implementations, not mttp's own, on the other end: each case passes, or fails as `interop/cases.tsv` records with the third party's reason. A container engine and the network make it a daily canary job rather than a PR gate. |
 
-`scripts/*.mbtx` move to core/async's `fs` and shell APIs. A `.mbtx` script cannot set the experimental opt-in (front matter accepts `import` and `permission` only), so it runs with the experimental warning on stderr, which `scripts/gates.sh` filters. The release helper is `scripts/release.mbtx` too (`bump`, `note`, `check`, `publish --dry-run` for every module, and `publish [--dry-run] <module>`, whose real publish runs only in the release workflow, §5.8); only `gates.sh` stays bash, because it runs `moon` itself on every toolchain including nightly, filters that warning, and runs npm. The shared `docs_audit.mbtx` was the last script on moonbitlang/async 0.22.5; it moved in every gaato repository on 2026-11-10, and the gate has no exemption left.
+`scripts/*.mbtx` move to core/async's `fs` and shell APIs. A `.mbtx` script cannot set the experimental opt-in (front matter accepts `import` and `permission` only), so up to MoonBit 0.10.22 it ran with the experimental warning on stderr, which `scripts/gates.sh` filtered; later toolchains print none. The release helper is `scripts/release.mbtx` too (`bump`, `note`, `check`, `publish --dry-run` for every module, and `publish [--dry-run] <module>`, whose real publish runs only in the release workflow, §5.8); only `gates.sh` stays bash, because it runs `moon` itself on every toolchain including nightly and runs npm. The shared `docs_audit.mbtx` was the last script on moonbitlang/async 0.22.5; it moved in every gaato repository on 2026-11-10, and the gate has no exemption left.
 ## 6. sttp/tapir concept map
 
 | sttp / tapir concept | mttp home, or the reason it is omitted |

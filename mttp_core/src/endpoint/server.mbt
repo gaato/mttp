@@ -68,9 +68,9 @@ pub let route_template : @mttp_core.AttributeKey[String] = @mttp_core.AttributeK
 
 ///|
 /// An erased endpoint with its documented definition and server interpreter.
-pub struct ServerEndpoint {
-  priv doc : EndpointDoc
-  priv run : async (@mttp_core.Request, Map[String, String], DispatchContext) -> @mttp_core.Response noraise
+struct ServerEndpoint {
+  doc : EndpointDoc
+  run : async (@mttp_core.Request, Map[String, String], DispatchContext) -> @mttp_core.Response noraise
 }
 
 ///|

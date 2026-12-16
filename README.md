@@ -4,7 +4,7 @@
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/gaato/mttp)
 [![License](https://img.shields.io/github/license/gaato/mttp)](LICENSE)
 [![mooncakes](https://img.shields.io/badge/mooncakes-gaato%2Fmttp-blue)](https://mooncakes.io/docs/gaato/mttp)
-[![MoonBit 0.10.22+124d61d05](https://img.shields.io/badge/MoonBit-0.10.22%2B124d61d05-blue)](https://www.moonbitlang.com)
+[![MoonBit 1.0.0-rc2+ca74ebe6d](https://img.shields.io/badge/MoonBit-1.0.0--rc2%2Bca74ebe6d-blue)](https://www.moonbitlang.com)
 
 HTTP for [MoonBit](https://www.moonbitlang.com/) — client, server and
 WebSockets, on native, wasm and JS hosts. One endpoint definition is your
@@ -276,9 +276,11 @@ Packages to look for (paths below are under `gaato/mttp_core` unless noted):
 documentation and ledgers, plus the Workers example on real workerd, on
 pushes and pull requests; `scripts/gates.sh ng` runs `gaato/mttp_ng`,
 which links nghttp2, nghttp3, ngtcp2 and OpenSSL, in jobs that install them,
-on Linux and macOS. Daily canaries repeat this on latest and nightly
-toolchains; separate pinned-toolchain jobs run interop, sanitizers, fuzzing
-and benchmarks. Mutation testing and proofs are manual gates.
+on Linux and macOS. Daily canaries run on `latest`, `1.0-rc` and `nightly`.
+While `latest` provides 0.10.22, it tests the previous socket implementation
+at `1c0f1c41`. RC and nightly test the current tree. Separate pinned-toolchain
+jobs run interop, sanitizers, fuzzing and benchmarks. Mutation testing and
+proofs are manual gates.
 
 - The modules without I/O, `gaato/mttp_core` and `gaato/mttp_digest`, run the same
   tests on wasm-gc, wasm, js and native.
@@ -348,10 +350,9 @@ driver behind `run_sync` in tests, because it relies on compiler intrinsics
 that may change. A package that imports it lists it in its `moon.pkg`:
 `options("allow-experimental-packages": [ "gaato/mttp_core/driver" ])`.
 
-`gaato/mttp` runs on `moonbitlang/core/async`, which the toolchain still
-marks experimental. Its `run` and `client()` keep that opt-in out of an app's
-`moon.pkg`; code that imports core/async itself, to spawn tasks for example,
-lists it. The gates run on the toolchain that
+`gaato/mttp` runs on `moonbitlang/core/async`. Its `run` and `client()` keep
+that import out of an app's `moon.pkg`; code that spawns tasks, for example,
+imports core/async itself. The gates run on the toolchain that
 [moonbit-version](moonbit-version) pins.
 
 ## License

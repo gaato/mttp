@@ -119,7 +119,7 @@ async test "the toolchain's report of a missing close_notify is recognised" {
     defer listener.close()
     @async.with_task_group(group => {
       group.spawn_bg(() => {
-        let (tcp, _) = listener.accept()
+        let tcp = listener.accept()
         let server = @testtls.accept(
           from_tcp(tcp),
           key_file="src/conn/testdata/localhost.key",
@@ -128,7 +128,7 @@ async test "the toolchain's report of a missing close_notify is recognised" {
         server.write(b"bye")
         server.close()
       })
-      let tcp = @socket.Tcp::connect(listener.addr)
+      let tcp = @socket.Tcp::connect(listener.local_addr())
       let tls = @tls.Tls::client(
         tcp,
         host="localhost",

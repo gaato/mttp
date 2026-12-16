@@ -1,8 +1,9 @@
 /* libFuzzer entry for one MoonBit fuzz target. scripts/fuzz.mbtx compiles
  * this file once per target with -DMTTP_FUZZ_ENTRY=mttp_fuzz_h1 (or _ws) and
- * links it with the C that moonc generates for this package, built with its
- * `main` renamed away: libFuzzer supplies main. It is not a native-stub, so
- * the gates' ordinary native build never sees it. */
+ * links it with the C that moonc generates for this package, a foreign
+ * library that exports each target under that name; libFuzzer supplies
+ * main. It is not a native-stub, so the gates' ordinary native build never
+ * sees it. */
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>

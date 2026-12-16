@@ -22,9 +22,7 @@ pub fn[T : @json.FromJson] presence_field(Map[String, @json.Json], String, @json
 // Errors
 
 // Types and methods
-pub struct ObjBuilder {
-  // private fields
-}
+type ObjBuilder
 pub fn ObjBuilder::build(Self) -> @json.Json
 pub fn[T : @json.ToJson] ObjBuilder::field(Self, String, T) -> Self
 pub fn ObjBuilder::new() -> Self

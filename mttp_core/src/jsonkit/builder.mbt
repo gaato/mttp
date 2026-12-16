@@ -10,8 +10,8 @@
 ///   assert_eq(builder.build(), { "name": "sample", "note": null })
 /// }
 /// ```
-pub struct ObjBuilder {
-  priv fields : Map[String, Json]
+struct ObjBuilder {
+  fields : Map[String, Json]
 }
 
 ///|

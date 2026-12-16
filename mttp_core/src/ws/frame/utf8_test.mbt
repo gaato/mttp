@@ -63,12 +63,14 @@ test "UTF-8 agrees with core at every code point boundary under every split" {
 ///|
 test "seeded strict UTF-8 agrees with core for random bytes and random code points" {
   for seed in 0UL..<200UL {
-    let bytes = gen_bytes(@qc.int_range(0, 32).sample(seed~)).sample(
+    let bytes = gen_bytes(@qc.int_range(inclusive=false, 0, 32).sample(seed~)).sample(
       seed=seed + 500UL,
     )
     assert_eq(validate_utf8([bytes]), core_utf8_valid(bytes))
     @sim.check_splits(bytes, pieces => validate_utf8(pieces))
-    let points = @qc.int_range(0, 0x110000).array_with_size(8).sample(seed~)
+    let points = @qc.int_range(inclusive=false, 0, 0x110000)
+      .array_with_size(8)
+      .sample(seed~)
     let out = Buffer()
     for cp in points {
       out.write_bytesview(raw_utf8(cp))

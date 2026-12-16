@@ -22,9 +22,7 @@ pub fn AsyncClock::now_unix_ms(Self) -> Int64
 pub async fn AsyncClock::sleep(Self, Int32) -> Unit noraise
 pub impl @rt.Clock for AsyncClock
 
-pub struct ClockTimer {
-  // private fields
-}
+type ClockTimer
 pub fn ClockTimer::new(clock? : &@rt.Clock) -> Self
 pub async fn ClockTimer::within(Self, Int32, async () -> Unit noraise) -> Bool noraise
 pub impl @rt.Timer for ClockTimer
@@ -37,17 +35,13 @@ pub fn RuntimeCoordination::signal(Self) -> &@rt.Signal
 pub async fn RuntimeCoordination::supervise(Self, primary~ : async () -> Unit raise @mttp_core.TransportError, monitor~ : async () -> Unit raise @mttp_core.TransportError) -> Unit raise @mttp_core.TransportError
 pub impl @rt.Coordination for RuntimeCoordination
 
-pub struct SemaphoreGate {
-  // private fields
-}
+type SemaphoreGate
 pub async fn SemaphoreGate::acquire(Self) -> Unit noraise
 pub fn SemaphoreGate::new(permits? : Int32) -> Self
 pub fn SemaphoreGate::release(Self) -> Unit
 pub impl @rt.Gate for SemaphoreGate
 
-pub struct VirtualClock {
-  // private fields
-}
+type VirtualClock
 pub fn VirtualClock::VirtualClock(start_ms? : Int64) -> Self
 pub fn VirtualClock::advance(Self, Int32) -> Unit
 pub fn VirtualClock::advance_to_next(Self) -> Bool

@@ -441,19 +441,25 @@ async test "a stop lets a stream in flight finish" {
         listening.wait()
       }
       let port = port.val.unwrap()
+      let started = drained_started.val
       outer.spawn_bg(() => {
+        // The listener only binds IPv4. The certificate has this IP SAN;
+        // keep name resolution and IPv6 fallback out of the shutdown test.
         let response = client.send(
-          @mttp_core.Request::get("https://localhost:\{port}/drained"),
+          @mttp_core.Request::get("https://127.0.0.1:\{port}/drained"),
           defaults,
         )
         outcome.val = Some(text(response))
       })
       // Stopped once the request is in its handler.
-      let started = drained_started.val
       while drained_started.val == started {
         @async.sleep(10)
       }
       server.cancel()
+      server.wait() catch {
+        @async.WaitedTaskAlreadyCancelled => ()
+        error => raise error
+      }
     })
   })
   assert_eq(outcome.val, Some("drained"))
@@ -700,7 +706,7 @@ async fn read_to_end(conn : @tls.TlsConn) -> (Bytes, Bool) {
       error => raise error
     }
     match chunk {
-      Some(bytes) => got.write_bytes(bytes)
+      Some(bytes) => got.write_bytesview(bytes)
       None => return (got.to_bytes(), true)
     }
   }
@@ -821,7 +827,7 @@ async test "Expect: 100-continue gets a 100 before the body is sent, over HTTP/2
                 if !bodies.contains(stream) {
                   bodies[stream] = Buffer()
                 }
-                bodies[stream].write_bytes(data)
+                bodies[stream].write_bytesview(data)
               }
               EndStream(stream~) => ended.push(stream)
               _ => ()

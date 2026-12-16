@@ -3,14 +3,14 @@
 /// Build the `Client` over it: the Client follows redirects outside this
 /// wrapper, so each hop is checked against the origin. In a stack built by
 /// hand, keep it inside `FollowRedirects` for the same reason.
-pub struct DigestScheme {
-  priv inner : &@mttp_core.Backend
-  priv origin : String
-  priv username : String
-  priv password : String
-  priv random : () -> Double
-  priv state : DigestState
-  priv mut closed : Bool
+struct DigestScheme {
+  inner : &@mttp_core.Backend
+  origin : String
+  username : String
+  password : String
+  random : () -> Double
+  state : DigestState
+  mut closed : Bool
 }
 
 ///|

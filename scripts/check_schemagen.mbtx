@@ -2,7 +2,7 @@
 import {
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
-  "moonbitlang/core/async/shell",
+  "moonbitlang/core/async/process",
   "moonbitlang/core/env",
 }
 ----
@@ -11,25 +11,81 @@ import {
 // golden files part of a toolchain bump. Keep regeneration and byte checks in
 // one command so the gate cannot accidentally omit a committed fixture.
 // Run from the repository root; --update rewrites marked outputs only.
+
+///|
 async fn main {
   let arguments = @env.args()[1:]
-  guard arguments is ([] | ["--update"]) else {
-    fail("usage: moon run scripts/check_schemagen.mbtx [-- --update]")
+  guard arguments is ([] | ["--update"] | ["--canary"]) else {
+    fail("usage: moon run scripts/check_schemagen.mbtx [-- --update|--canary]")
   }
   let update = arguments is ["--update"]
+  let canary = arguments is ["--canary"]
   let root = @fs.realpath(".")
-  guard @fs.read_text("mttp_schemagen/release.input") == @fs.read_text("mttp_core/src/openapi/schemagen_release_test.mbt") else {
-    fail("release fixture source differs: sync mttp_schemagen/release.input with the core test")
+  let scratch = @fs.tmpdir(prefix="schemagen-")
+  defer @fs.remove(scratch, recursive=true)
+  let pin = @fs.read_text("moonbit-version").trim()
+  let version = @process.run("moonc", ["-v"], stdout=Collect, stderr=Collect)
+  let compiler = (version.stdout_text() + version.stderr_text()).trim()
+  guard @fs.read_text("mttp_schemagen/release.input") ==
+    @fs.read_text("mttp_core/src/openapi/schemagen_release_test.mbt") else {
+    fail(
+      "release fixture source differs: sync mttp_schemagen/release.input with the core test",
+    )
   }
-  for (output, input) in [
-    ("mttp_schemagen/note.golden", "mttp_schemagen/note.input"),
-    ("mttp_core/src/openapi/note_schema_test.mbt", "mttp_schemagen/note.input"),
-    ("mttp_core/src/openapi/shapes_schema_test.mbt", "mttp_core/src/openapi/schemagen_shapes_test.mbt"),
-    ("mttp_core/src/openapi/release_schema_test.mbt", "mttp_core/src/openapi/schemagen_release_test.mbt"),
-  ] {
-    let mode = if update { [] } else { ["--check"] }
-    @shell.Cmd("moon", ["-C", root + "/mttp_schemagen", "run", "src", "--target", "wasm", "--",
-      ..mode, root + "/" + output, root + "/" + input]).run(timeout_ms=600000)
+  for
+    (output, input) in [
+      ("mttp_schemagen/note.golden", "mttp_schemagen/note.input"),
+      (
+        "mttp_core/src/openapi/note_schema_test.mbt", "mttp_schemagen/note.input",
+      ),
+      (
+        "mttp_core/src/openapi/shapes_schema_test.mbt", "mttp_core/src/openapi/schemagen_shapes_test.mbt",
+      ),
+      (
+        "mttp_core/src/openapi/release_schema_test.mbt", "mttp_core/src/openapi/schemagen_release_test.mbt",
+      ),
+    ] {
+    let mode = if update || canary { [] } else { ["--check"] }
+    let path = if canary {
+      scratch + "/output.mbt"
+    } else {
+      root + "/" + output
+    }
+    @async.with_timeout(600000, () => {
+      ignore(
+        @process.run(
+          "moon",
+          [
+            "-C",
+            root + "/mttp_schemagen",
+            "run",
+            "src",
+            "--target",
+            "wasm",
+            "--",
+            ..mode,
+            path,
+            root + "/" + input,
+          ],
+        ),
+      )
+    })
+    if canary {
+      // Only the compiler stamp can differ. Compare the generator version
+      // and every byte below the banner, including the final newline.
+      guard @fs.read_text(output).split_once("\n") is Some((banner, body)) &&
+        banner.split_once("; moonc ") is Some((generator, stamp)) &&
+        stamp.has_prefix("v\{pin} (") &&
+        stamp.has_suffix("). Do not edit.") else {
+        fail("bad pinned compiler banner: \{output}")
+      }
+      guard @fs.read_text(path) ==
+        "\{generator}; moonc \{compiler}. Do not edit.\n\{body}" else {
+        fail("canary generated different source: \{output}")
+      }
+    }
   }
-  println("schemagen fixtures: \{if update { "regenerated" } else { "byte-identical" }}")
+  println(
+    "schemagen fixtures: \{if update { "regenerated" } else if canary { "identical except for the compiler stamp" } else { "byte-identical" }}",
+  )
 }

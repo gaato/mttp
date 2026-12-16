@@ -9,8 +9,8 @@
 /// }
 /// ```
 #derive(Eq, Debug)
-pub struct Headers {
-  priv pairs : Array[(String, String)]
+struct Headers {
+  pairs : Array[(String, String)]
 }
 
 ///|

@@ -1,9 +1,9 @@
 ///|
 /// TCP and TLS over portable connections. Neither write-half shutdown nor
 /// ALPN negotiation is exposed by this adapter.
-pub struct TcpDialer {
-  priv trust : @trust.Trust
-  priv refuse_internal : Bool
+struct TcpDialer {
+  trust : @trust.Trust
+  refuse_internal : Bool
 }
 
 ///|

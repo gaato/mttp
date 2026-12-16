@@ -116,15 +116,15 @@ fn compile_component(
 
 ///|
 /// A compiled URL pattern: one pattern per component.
-pub struct UrlPattern {
-  priv protocol : Component
-  priv username : Component
-  priv password : Component
-  priv hostname : Component
-  priv port : Component
-  priv pathname : Component
-  priv search : Component
-  priv hash : Component
+struct UrlPattern {
+  protocol : Component
+  username : Component
+  password : Component
+  hostname : Component
+  port : Component
+  pathname : Component
+  search : Component
+  hash : Component
 }
 
 ///|

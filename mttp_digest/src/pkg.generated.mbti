@@ -10,9 +10,7 @@ import {
 // Errors
 
 // Types and methods
-pub struct DigestScheme {
-  // private fields
-}
+type DigestScheme
 pub fn DigestScheme::close(Self) -> Unit
 pub fn DigestScheme::new(&@mttp_core.Backend, String, String, origin~ : String, random~ : () -> Double) -> Self raise @mttp_core.TransportError
 pub async fn DigestScheme::send(Self, @mttp_core.Request, @mttp_core.SendOptions) -> @mttp_core.Response raise @mttp_core.TransportError

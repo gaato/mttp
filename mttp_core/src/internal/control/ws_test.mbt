@@ -3,7 +3,10 @@ test "websocket close snapshots are immutable Closed absorbs and Close is sent o
   for seed in 0UL..<80UL {
     let mut state = @control.WsCloseState::new()
     let mut sent = 0
-    for op in @qc.int_range(0, 8).array_with_size(100).sample(seed~) {
+    for
+      op in @qc.int_range(inclusive=false, 0, 8)
+      .array_with_size(100)
+      .sample(seed~) {
       let before = state
       let snapshot = (before.phase, before.sent, before.received)
       let (next, action) = match op {
@@ -37,7 +40,10 @@ test "websocket fragment transitions agree with a reference model across control
   for seed in 0UL..<80UL {
     let mut state = @control.WsAssembly::Idle
     let mut message : @control.WsData? = None
-    for op in @qc.int_range(0, 8).array_with_size(100).sample(seed~) {
+    for
+      op in @qc.int_range(inclusive=false, 0, 8)
+      .array_with_size(100)
+      .sample(seed~) {
       let before = state
       if op >= 6 {
         continue
@@ -92,7 +98,10 @@ test "websocket life checks exact deadlines any byte and absorbing zombie" {
   for seed in 0UL..<40UL {
     let mut state = alive
     let mut now = 0L
-    for byte in @qc.int_range(0, 5).array_with_size(80).sample(seed~) {
+    for
+      byte in @qc.int_range(inclusive=false, 0, 5)
+      .array_with_size(80)
+      .sample(seed~) {
       let before = state
       now += byte.to_int64()
       state = if byte == 0 {

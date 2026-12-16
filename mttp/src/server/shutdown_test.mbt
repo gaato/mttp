@@ -62,7 +62,7 @@ async test "graceful shutdown lets an active handler finish and cancels idle acc
       wake.broadcast()
       let out = Buffer()
       while tcp.read() is Some(bytes) {
-        out.write_bytes(bytes)
+        out.write_bytesview(bytes)
       }
       assert_true(@utf8.decode(out.to_bytes()).has_suffix("finished"))
       stopped(server)

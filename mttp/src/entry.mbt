@@ -1,8 +1,7 @@
 ///|
 /// Runs `main` on moonbitlang/core/async's event loop and returns when it
 /// and every task it started have finished. An app calls it from a plain
-/// `fn main`, so it needs neither an import of core/async nor its
-/// experimental opt-in:
+/// `fn main`, so it needs no import of core/async:
 ///
 /// ```mbt nocheck
 /// fn main {

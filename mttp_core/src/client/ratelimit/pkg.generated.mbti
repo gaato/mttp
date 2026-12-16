@@ -53,9 +53,7 @@ pub fn RateLimitState::equal(Self, Self) -> Bool
 pub fn RateLimitState::not_equal(Self, Self) -> Bool
 pub fn RateLimitState::to_repr(Self) -> @debug.Repr
 
-pub struct WindowLimiter {
-  // private fields
-}
+type WindowLimiter
 pub async fn WindowLimiter::acquire(Self, String, global_exempt~ : Bool) -> @client.Admission
 pub fn WindowLimiter::new(&@rt.Clock, (@mttp_core.Headers, Int64) -> RateLimitState?, gate? : () -> &@rt.Gate, pace? : (String) -> Pace, server_key? : (String, @mttp_core.Headers) -> String?, scope? : (Int32, @mttp_core.Headers) -> LimitScope, global? : GlobalWindow, global_block? : (@mttp_core.Headers) -> Bool, default_retry_after_ms? : Int32) -> Self
 pub async fn WindowLimiter::release(Self, @client.Admission, status~ : Int32, headers~ : @mttp_core.Headers) -> Unit

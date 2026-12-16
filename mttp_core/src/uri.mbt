@@ -12,12 +12,12 @@ priv enum UriPosition {
 /// interpolated values are percent-encoded as individual components. Query
 /// parameters are staged until their separator so None can omit the whole
 /// parameter without retracting or repeatedly copying the preceding URL.
-pub struct UriBuilder {
-  priv out : StringBuilder
-  priv mut param : StringBuilder
-  priv mut position : UriPosition
-  priv mut query_items : Bool
-  priv mut omit : Bool
+struct UriBuilder {
+  out : StringBuilder
+  mut param : StringBuilder
+  mut position : UriPosition
+  mut query_items : Bool
+  mut omit : Bool
 }
 
 ///|

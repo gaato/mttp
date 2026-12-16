@@ -35,9 +35,9 @@ pub fn text(n : Int32) -> Bytes {
 
 ///|
 /// A running FNV-1a (32 bit) digest and byte count of a body.
-pub struct Digest {
-  priv mut length : Int64
-  priv mut hash : UInt32
+struct Digest {
+  mut length : Int64
+  mut hash : UInt32
 }
 
 ///|

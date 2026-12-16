@@ -161,12 +161,12 @@ pub fn RedirectConfig::none() -> RedirectConfig {
 /// request got an answer, so it reached the server. Such a failure has phase
 /// `Unknown`, and a `Connect` or `Proxy` kind becomes `Network`; the detail
 /// keeps the original.
-pub struct FollowRedirects {
-  priv inner : &@mttp_core.Backend
-  priv config : RedirectConfig
-  priv credentials : Array[String]
-  priv on_redirect : ((RedirectHop) -> Unit)?
-  priv mut closed : Bool
+struct FollowRedirects {
+  inner : &@mttp_core.Backend
+  config : RedirectConfig
+  credentials : Array[String]
+  on_redirect : ((RedirectHop) -> Unit)?
+  mut closed : Bool
 }
 
 ///|

@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container:
-      image: ghcr.io/gaato/moonbit:0.10.22-124d61d05
+      image: ghcr.io/gaato/moonbit:1.0.0-rc2-ca74ebe6d
     strategy:
       fail-fast: false
       matrix:
@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container:
-      image: ghcr.io/gaato/moonbit:0.10.22-124d61d05
+      image: ghcr.io/gaato/moonbit:1.0.0-rc2-ca74ebe6d
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container:
-      image: ghcr.io/gaato/moonbit:0.10.22-124d61d05
+      image: ghcr.io/gaato/moonbit:1.0.0-rc2-ca74ebe6d
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,7 +64,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container:
-      image: ghcr.io/gaato/moonbit:0.10.22-124d61d05
+      image: ghcr.io/gaato/moonbit:1.0.0-rc2-ca74ebe6d
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,7 +84,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     container:
-      image: ghcr.io/gaato/moonbit:0.10.22-124d61d05
+      image: ghcr.io/gaato/moonbit:1.0.0-rc2-ca74ebe6d
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -160,7 +160,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends pkg-config libnghttp2-dev libssl-dev
-          ! pkg-config --exists libngtcp2
+          if pkg-config --exists libngtcp2 || pkg-config --exists libnghttp3; then
+            echo "The HTTP/2-only job requires an image without ngtcp2 or nghttp3" >&2
+            exit 1
+          fi
           pkg-config --modversion libnghttp2 openssl
       - run: moon update
       - name: gaato/mttp_ng's HTTP/2 packages alone

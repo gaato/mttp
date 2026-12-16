@@ -54,7 +54,7 @@ async fn body_of(response : @mttp_core.Response) -> String {
 async fn expected_etag(path : String) -> String {
   let size = @fs.file_size(path)
   let mtime = @fs.mtime(path)
-  "W/\"\{size.to_string(radix=16)}-\{mtime.sec().to_string(radix=16)}.\{mtime.nsec().to_string(radix=16)}\""
+  "W/\"\{size.to_string(radix=16)}-\{mtime.sec().to_string(radix=16)}.\{mtime.subsec_nanos().to_string(radix=16)}\""
 }
 
 ///|

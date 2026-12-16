@@ -6,10 +6,6 @@ import {
   "moonbitlang/core/env",
 }
 
-options(
-  "allow-experimental-packages": [ "moonbitlang/core/async/signal" ],
-)
-
 supported_targets = "native"
 
 pkgtype(kind: "executable")

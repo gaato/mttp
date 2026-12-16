@@ -50,15 +50,15 @@ priv struct Entry {
 ///   assert_eq(jar.header_for("http://example.com/"), None)
 /// }
 /// ```
-pub struct CookieJar {
-  priv clock : &@rt.Clock
-  priv max_per_domain : Int32
-  priv max_total : Int32
-  priv is_public_suffix : (String) -> Bool
+struct CookieJar {
+  clock : &@rt.Clock
+  max_per_domain : Int32
+  max_total : Int32
+  is_public_suffix : (String) -> Bool
   /// Entries keyed by their cookie's domain.
-  priv domains : Map[String, Array[Entry]]
-  priv mut total : Int32
-  priv mut next_sequence : Int32
+  domains : Map[String, Array[Entry]]
+  mut total : Int32
+  mut next_sequence : Int32
 }
 
 ///|

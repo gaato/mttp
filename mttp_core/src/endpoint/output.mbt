@@ -1,22 +1,22 @@
 ///|
 /// One status and representation with typed response encoders and decoders.
-pub struct Variant[T] {
-  priv status : Int32
-  priv status_of : ((T) -> Int32)?
-  priv dynamic_media : Bool
-  priv matches : (T) -> Bool
-  priv media_type : String?
-  priv schema : @schema.Schema?
-  priv item_schema : @schema.Schema?
-  priv headers : Array[String]
-  priv header_schemas : Map[String, @schema.Schema]
-  priv description : String
+struct Variant[T] {
+  status : Int32
+  status_of : ((T) -> Int32)?
+  dynamic_media : Bool
+  matches : (T) -> Bool
+  media_type : String?
+  schema : @schema.Schema?
+  item_schema : @schema.Schema?
+  headers : Array[String]
+  header_schemas : Map[String, @schema.Schema]
+  description : String
   /// Attributes every response of this variant carries, such as
   /// `close_on_shutdown` on server-sent events.
-  priv attributes : @mttp_core.Attributes
-  priv encode : (T) -> (@mttp_core.Headers, @mttp_core.Body)
-  priv decode_bytes : ((@mttp_core.ResponseHead, Bytes) -> T raise)?
-  priv decode_stream : (async (@mttp_core.ResponseHead, &@mttp_core.BodyStream) -> T)?
+  attributes : @mttp_core.Attributes
+  encode : (T) -> (@mttp_core.Headers, @mttp_core.Body)
+  decode_bytes : ((@mttp_core.ResponseHead, Bytes) -> T raise)?
+  decode_stream : (async (@mttp_core.ResponseHead, &@mttp_core.BodyStream) -> T)?
 }
 
 ///|
@@ -239,10 +239,10 @@ pub fn[T] Variant::fixed_header(
 
 ///|
 /// An ordered collection of response variants for one output type.
-pub struct Out[T, M] {
-  priv mode : M
-  priv variants : Array[Variant[T]]
-  priv negotiate : Bool
+struct Out[T, M] {
+  mode : M
+  variants : Array[Variant[T]]
+  negotiate : Bool
 }
 
 ///|
@@ -576,10 +576,10 @@ pub extend SseItem with @debug.Debug::{to_repr}
 
 ///|
 /// Pull event streams; `channel` bridges a producer that pushes.
-pub struct EventStream[T] {
-  priv pull : async () -> SseItem[T]?
-  priv close_ : () -> Unit
-  priv mut closed : Bool
+struct EventStream[T] {
+  pull : async () -> SseItem[T]?
+  close_ : () -> Unit
+  mut closed : Bool
 }
 
 ///|

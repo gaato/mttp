@@ -17,7 +17,7 @@ async fn decode_upload(request : @mttp_core.Request) -> Bytes {
   let out = Buffer()
   for ;; {
     match decoder.pull() {
-      Slice(chunk) => out.write_bytes(chunk)
+      Slice(chunk) => out.write_bytesview(chunk)
       NeedInput => decoder.end()
       Done => return out.to_bytes()
       @codings.Pulled::.. => fail("unexpected decoder result")

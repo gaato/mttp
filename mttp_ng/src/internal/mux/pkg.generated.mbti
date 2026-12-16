@@ -31,9 +31,7 @@ pub fn with_phase(@mttp_core.TransportError, @mttp_core.Phase) -> @mttp_core.Tra
 // Errors
 
 // Types and methods
-pub struct Changes {
-  // private fields
-}
+type Changes
 pub fn Changes::deadline_in(Self, Int32) -> Int64
 pub fn Changes::new(&@rt.Coordination, &@rt.Clock, &@rt.Timer) -> Self
 pub fn Changes::next(Self) -> &@rt.Signal
@@ -63,16 +61,12 @@ pub(all) struct ExchangeLimits {
   queue_bytes : Int32
 }
 
-pub struct Phases {
-  // private fields
-}
+type Phases
 pub fn Phases::emit(Self, @mttp_core.PhaseEvent) -> Unit
 pub fn Phases::end(Self) -> Unit
 pub fn Phases::new(@mttp_core.Request) -> Self
 
-pub struct RequestSource {
-  // private fields
-}
+type RequestSource
 pub fn RequestSource::finish(Self) -> Unit
 pub fn RequestSource::hand_over(Self) -> Unit
 pub fn RequestSource::new(@mttp_core.Request) -> Self

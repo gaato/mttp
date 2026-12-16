@@ -2,7 +2,7 @@
 import {
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
-  "moonbitlang/core/async/shell",
+  "moonbitlang/core/async/process",
   "moonbitlang/core/env",
 }
 ----
@@ -43,14 +43,33 @@ fn check_pins(text : String, expected : Array[(String, String)]) -> Unit raise {
 }
 
 ///|
+/// Local workspace tests use the calling compiler. The copied server instead
+/// builds in its own image, so a stale Dockerfile can pass those tests.
+fn check_image(dockerfile : String, pin : String) -> Unit raise {
+  let image = "ARG MOONBIT_IMAGE=ghcr.io/gaato/moonbit:" +
+    pin.replace_all(old="+", new="-")
+  let images = dockerfile
+    .split("\n")
+    .filter(line => line.trim().has_prefix("ARG MOONBIT_IMAGE="))
+    .collect()
+  guard images is [line] && line.trim() == image[:] else {
+    fail("api-server Dockerfile must set " + image)
+  }
+}
+
+///|
 async fn run(args : Array[String], cwd : String) -> Unit {
   println("+ moon " + args.join(" "))
-  let result = @shell.Cmd("moon", args, cwd~).output(timeout_ms=600000)
-  let log = result.stdout() + result.stderr()
+  let result = @async.with_timeout(600000, () => {
+    @process.run("moon", args, cwd~, stdout=Collect, stderr=Collect, accepted_exit_code=_ => {
+      true
+    })
+  })
+  let log = result.stdout_text() + result.stderr_text()
   if !log.is_empty() {
     println(log)
   }
-  if result.exit_code() != 0 || log.contains("depends on experimental package") {
+  if result.exit_code != 0 || log.contains("depends on experimental package") {
     fail("template command failed in \{cwd}")
   }
 }
@@ -90,6 +109,9 @@ async fn main {
   if !self_test && !@env.args()[1:].is_empty() {
     fail("usage: moon run scripts/templates_gate.mbtx [-- --self-test]")
   }
+  let pin = @fs.read_text(root + "/moonbit-version").trim().to_owned()
+  let dockerfile = @fs.read_text(root + "/templates/api-server/Dockerfile")
+  check_image(dockerfile, pin)
   for name in ["api-server", "workers"] {
     let text = @fs.read_text(root + "/templates/" + name + "/moon.mod")
     check_pins(text, expected)
@@ -112,20 +134,30 @@ async fn main {
     }
   }
   if self_test {
-    println(
-      "templates gate self-test: OK (both pins rejected in both templates)",
-    )
+    let rejected = try {
+      check_image(dockerfile, "99.0.0+fffffffff")
+      false
+    } catch {
+      _ => true
+    }
+    if !rejected {
+      fail("stale builder image was accepted in api-server")
+    }
+    println("templates gate self-test: OK (module pins and builder image)")
     return
   }
   @fs.mkdir(root + "/_build", allow_existing=true)
-  let temporary = @shell.Cmd("mktemp", [
-    "-d",
-    root + "/_build/templates-XXXXXXXX",
-  ]).output()
-  if temporary.exit_code() != 0 {
-    fail("cannot create template workspace: " + temporary.stderr())
+  let temporary = @process.run(
+    "mktemp",
+    ["-d", root + "/_build/templates-XXXXXXXX"],
+    stdout=Collect,
+    stderr=Collect,
+    accepted_exit_code=_ => true,
+  )
+  if temporary.exit_code != 0 {
+    fail("cannot create template workspace: " + temporary.stderr_text())
   }
-  let scratch = temporary.stdout().trim().to_owned()
+  let scratch = temporary.stdout_text().trim().to_owned()
   // Preserve failures for inspection; successful runs leave no copied caches.
   for (name, target) in [("api-server", "native"), ("workers", "js")] {
     let stage = scratch + "/" + name

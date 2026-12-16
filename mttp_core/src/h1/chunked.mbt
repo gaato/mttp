@@ -39,14 +39,14 @@ pub extend Decoded with @debug.Debug::{to_repr}
 /// 7.1). It keeps only the current size or trailer line and the trailer
 /// fields, never a chunk's payload, so its memory is bounded by `Limits`
 /// whatever chunk sizes the peer declares. Errors are sticky.
-pub struct ChunkedDecoder {
-  priv limits : Limits
-  priv line : Buffer
-  priv mut line_cr : Bool
-  priv mut state : ChunkState
-  priv mut trailer_bytes : Int32
-  priv trailers : Array[(String, String)]
-  priv mut failure : ParseError?
+struct ChunkedDecoder {
+  limits : Limits
+  line : Buffer
+  mut line_cr : Bool
+  mut state : ChunkState
+  mut trailer_bytes : Int32
+  trailers : Array[(String, String)]
+  mut failure : ParseError?
 }
 
 ///|

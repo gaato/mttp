@@ -1,6 +1,6 @@
 # Cloudflare Workers
 
-Use MoonBit 0.10.21 and Node.js. From this copied directory:
+Use MoonBit 1.0.0-rc2 and Node.js. From this copied directory:
 
 ```sh
 moon update

@@ -61,10 +61,10 @@ priv struct Selected[T] {
 ///|
 /// An immutable response description. Selection after the head arrives decides
 /// the actual lifetime; the marker describes possible streaming.
-pub struct ResponsePlan[T, M] {
-  priv select : (@mttp_core.ResponseHead, Bool) -> Selected[T]
-  priv mode : M
-  priv any_status : Bool
+struct ResponsePlan[T, M] {
+  select : (@mttp_core.ResponseHead, Bool) -> Selected[T]
+  mode : M
+  any_status : Bool
 }
 
 ///|

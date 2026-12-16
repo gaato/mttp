@@ -96,14 +96,14 @@ priv struct Stage {
 /// more than the output so far, one block of at most 128 KiB and its
 /// literals, and about 11 KiB of tables. Each slice is a fresh `Bytes` of at
 /// most `decoded_slice_bytes`.
-pub struct ContentDecoder {
+struct ContentDecoder {
   /// The first stage reads the wire; each later one reads the stage before.
-  priv stages : Array[Stage]
-  priv mut waiting : Bool
-  priv mut ended : Bool
-  priv mut failure : @mttp_core.TransportError?
+  stages : Array[Stage]
+  mut waiting : Bool
+  mut ended : Bool
+  mut failure : @mttp_core.TransportError?
   // The dictionary the request offered, for dcb and dcz stages.
-  priv dictionary : @dictionary.Dictionary?
+  dictionary : @dictionary.Dictionary?
 }
 
 ///|

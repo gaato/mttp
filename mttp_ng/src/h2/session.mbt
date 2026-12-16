@@ -213,11 +213,11 @@ fn h2_error(code : Int32) -> H2Error {
 ///|
 /// An HTTP/2 session, client or server, that reads and writes no
 /// connection.
-pub struct H2Session {
-  priv raw : Raw
-  priv server : Bool
+struct H2Session {
+  raw : Raw
+  server : Bool
   /// Header blocks begun and not yet ended, across `events` calls.
-  priv blocks : Map[Int32, Array[(String, String)]]
+  blocks : Map[Int32, Array[(String, String)]]
 }
 
 ///|

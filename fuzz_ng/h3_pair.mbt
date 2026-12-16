@@ -328,6 +328,7 @@ fn H3Pair::step(self : H3Pair, input : Input) -> Unit {
 }
 
 ///|
+#export_name("mttp_fuzz_h3_pair")
 pub fn fuzz_h3_pair(data : Bytes) -> Int32 {
   let input = Input::new(data)
   let mode = input.byte()

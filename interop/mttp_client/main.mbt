@@ -394,7 +394,7 @@ async fn case_coding(ctx : Ctx, coding : String) -> String {
           decoder,
         )
         is Some(piece) {
-    out.write_bytes(piece)
+    out.write_bytesview(piece)
   }
   let decoded = out.to_bytes()
   check(

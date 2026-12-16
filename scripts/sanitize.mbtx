@@ -58,7 +58,13 @@ async fn command(program : String, args : Array[String]) -> String {
 /// Refuse an unfamiliar config rather than silently leave C uninstrumented.
 fn instrument(text : String) -> String raise SanitizeError {
   let native = "\"native\": {"
-  let mut out = text
+  // RC2 requires an explicit package kind with link options. The src/
+  // packages without one were ordinary libraries before instrumentation.
+  let mut out = if text.contains("pkgtype(") {
+    text
+  } else {
+    text + "\npkgtype(kind: \"library\")\n"
+  }
   if !out.contains(native) {
     if out.contains("link:") {
       raise SanitizeError("unrecognized native link configuration")

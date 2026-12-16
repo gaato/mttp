@@ -13,9 +13,7 @@ import {
 // Errors
 
 // Types and methods
-pub struct H2Backend {
-  // private fields
-}
+type H2Backend
 pub fn H2Backend::close(Self) -> Unit
 pub fn H2Backend::connections(Self) -> Int32
 pub fn H2Backend::new(dialer? : &@rt.Dialer, trust? : @trust.Trust, config? : @h1client.ClientConfig, h2c? : Bool, max_connection_age_ms? : Int32, clock? : &@rt.Clock, timer? : &@rt.Timer, coordination? : &@rt.Coordination) -> Self

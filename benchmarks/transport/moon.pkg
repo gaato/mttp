@@ -14,11 +14,3 @@ import {
 pkgtype(kind: "executable")
 
 supported_targets = "native"
-
-options(
-  "allow-experimental-packages": [
-    "moonbitlang/core/async",
-    "moonbitlang/core/async/http",
-    "moonbitlang/core/async/socket",
-  ],
-)

@@ -128,18 +128,14 @@ pub fn DecodeFailure::to_string(Self) -> String
 pub impl Show for DecodeFailure
 
 // Types and methods
-pub struct BodyCodec[T] {
-  // private fields
-}
+type BodyCodec[T]
 pub fn[T] BodyCodec::decode(Self[T], Bytes) -> T raise DecodeFailure
 pub fn[T] BodyCodec::encode(Self[T], T) -> Bytes
 pub fn[T] BodyCodec::media_type(Self[T]) -> String
 pub fn[T] BodyCodec::new(String, (Bytes) -> T raise DecodeFailure, (T) -> Bytes, Schema) -> Self[T]
 pub fn[T] BodyCodec::schema(Self[T]) -> Schema
 
-pub struct Case[T] {
-  // private fields
-}
+type Case[T]
 
 #non_exhaustive
 #derive(@debug.Debug)
@@ -154,9 +150,7 @@ pub(all) enum DecodeKind {
 }
 pub fn DecodeKind::to_repr(Self) -> @debug.Repr
 
-pub struct Field[T, A] {
-  // private fields
-}
+type Field[T, A]
 
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct Issue {
@@ -170,9 +164,7 @@ pub fn Issue::not_equal(Self, Self) -> Bool
 pub fn Issue::to_json(Self) -> @json.Json
 pub fn Issue::to_repr(Self) -> @debug.Repr
 
-pub struct JsonCodec[T] {
-  // private fields
-}
+type JsonCodec[T]
 pub fn[T] JsonCodec::body(Self[T], max_steps? : Int32) -> BodyCodec[T]
 pub fn[T : @json.FromJson + @json.ToJson] JsonCodec::derived(Schema) -> Self[T]
 pub fn[T] JsonCodec::from_json(Self[T], @json.Json, max_steps? : Int32) -> T raise DecodeFailure
@@ -200,9 +192,7 @@ pub fn Schema::patch(Self, Map[String, @json.Json]) -> Self
 pub fn Schema::reference(Self, Map[String, @json.Json], problems? : Array[String]) -> @json.Json
 pub fn Schema::to_repr(Self) -> @debug.Repr
 
-pub struct TextCodec[T] {
-  // private fields
-}
+type TextCodec[T]
 pub fn[T] TextCodec::decode(Self[T], String) -> T raise DecodeFailure
 pub fn[T] TextCodec::encode(Self[T], T) -> String
 pub fn[T, U] TextCodec::map(Self[T], (T) -> U raise DecodeFailure, (U) -> T) -> Self[U]
@@ -212,9 +202,7 @@ pub fn[T] TextCodec::validate(Self[T], Validator[T]) -> Self[T]
 pub fn[T] TextCodec::with_default(Self[T], T) -> Self[T]
 pub fn[T] TextCodec::with_examples(Self[T], Array[@json.Json]) -> Self[T]
 
-pub struct Validator[T] {
-  // private fields
-}
+type Validator[T]
 
 // Type aliases
 

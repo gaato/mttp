@@ -37,9 +37,7 @@ pub(all) suberror MultipartError {
 pub fn MultipartError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
-pub struct MultipartReader {
-  // private fields
-}
+type MultipartReader
 pub fn MultipartReader::close(Self) -> Unit
 pub fn MultipartReader::new(&@mttp_core.BodyStream, String, max_parts? : Int32, max_header_bytes? : Int32, max_total_bytes? : Int32, max_buffer_bytes? : Int32) -> Self raise @mttp_core.TransportError
 pub async fn MultipartReader::next_part(Self) -> ReadPart? raise @mttp_core.TransportError

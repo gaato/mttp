@@ -78,16 +78,16 @@ pub fn failure(
 ///|
 /// The phases of one attempt against the attempt deadline and per-phase
 /// limits, on a Clock and Timer port.
-pub struct AttemptTimer {
-  priv timer : &@rt.Timer
-  priv clock : &@rt.Clock
-  priv limits : PhaseLimits
+struct AttemptTimer {
+  timer : &@rt.Timer
+  clock : &@rt.Clock
+  limits : PhaseLimits
   /// The attempt deadline's length, reported when it runs out.
-  priv total : Int32
+  total : Int32
   /// When the attempt must be done, or `None` when no deadline covers the
   /// phases this timer runs.
-  priv deadline : Int64?
-  priv classify : (@mttp_core.Phase, Error) -> @mttp_core.TransportError
+  deadline : Int64?
+  classify : (@mttp_core.Phase, Error) -> @mttp_core.TransportError
 }
 
 ///|
@@ -228,9 +228,9 @@ fn min_limit(a : Int32?, b : Int32?) -> Int32? {
 /// would cross it is refused before it is delivered. Counting is in
 /// `Int64`, and a piece is compared with what is left, so no bound up to
 /// `Int` max can wrap.
-pub struct BodyBudget {
-  priv limit : Int32?
-  priv mut count : Int64
+struct BodyBudget {
+  limit : Int32?
+  mut count : Int64
 }
 
 ///|

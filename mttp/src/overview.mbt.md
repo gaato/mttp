@@ -65,7 +65,7 @@ pub async fn show_user(id : Int32) -> Unit {
 ```
 
 An executable starts it with `run`, which needs no import of
-`moonbitlang/core/async` and no experimental opt-in in `moon.pkg`:
+`moonbitlang/core/async` in `moon.pkg`:
 
 ```mbt nocheck
 ///|

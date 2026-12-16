@@ -1,18 +1,18 @@
 ///|
 /// RFC 9111 private GET cache. Compose AuthRefresh(HttpCache(Decompress(engine)))
 /// so credentials select a partition and stored bytes are decoded.
-pub struct HttpCache {
-  priv inner : &@mttp_core.Backend
-  priv clock : &@rt.Clock
-  priv store : &CacheStore
-  priv heuristic_percent : Int32
-  priv credentials : CredentialMode
-  priv max_entry_bytes : Int32
-  priv max_variants : Int32
-  priv mut closed : Bool
-  priv mut generation : Int64
-  priv mut writing : Bool
-  priv mut disabled : Bool
+struct HttpCache {
+  inner : &@mttp_core.Backend
+  clock : &@rt.Clock
+  store : &CacheStore
+  heuristic_percent : Int32
+  credentials : CredentialMode
+  max_entry_bytes : Int32
+  max_variants : Int32
+  mut closed : Bool
+  mut generation : Int64
+  mut writing : Bool
+  mut disabled : Bool
 }
 
 ///|

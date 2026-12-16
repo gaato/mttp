@@ -1,10 +1,10 @@
 ///|
 /// One reversible projection of a union value onto a payload codec.
-pub struct Case[T] {
-  priv tag : String
-  priv decode : (Json, String, Decoder) -> T raise DecodeFailure
-  priv encode : (T) -> Json?
-  priv schema : Schema
+struct Case[T] {
+  tag : String
+  decode : (Json, String, Decoder) -> T raise DecodeFailure
+  encode : (T) -> Json?
+  schema : Schema
 }
 
 ///|

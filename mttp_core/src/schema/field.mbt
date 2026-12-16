@@ -1,10 +1,10 @@
 ///|
 /// A named field, its value codec, and the projection used when encoding.
-pub struct Field[T, A] {
-  priv name : String
-  priv codec : JsonCodec[A]
-  priv get : (T) -> A
-  priv description : String?
+struct Field[T, A] {
+  name : String
+  codec : JsonCodec[A]
+  get : (T) -> A
+  description : String?
 }
 
 ///|

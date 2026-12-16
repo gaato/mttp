@@ -206,6 +206,7 @@ async fn with_server(
   settings~ : @h3.H3Settings = @h3.H3Settings::default(),
   early_data~ : Bool = false,
   addr~ : String = "127.0.0.1:0",
+  on_error~ : (@mttp_core.TransportError) -> Unit = _ => (),
 ) -> Unit {
   let quic = @h3.ServerQuic::from_pem(
     chain=@fs.read_text(testdata("localhost.pem")),
@@ -217,7 +218,7 @@ async fn with_server(
       let port : Ref[Int32?] = Ref(None)
       let listening = @cond_var.Cond()
       group.spawn_bg(() => {
-        @h3server.serve(answer, addr~, quic~, limits~, settings~, on_listen=addr => {
+        @h3server.serve(answer, addr~, quic~, limits~, settings~, on_error~, on_listen=addr => {
           port.val = Some(
             @string.parse_int(addr[addr.rev_find(":").unwrap() + 1:]) catch {
               _ => 0
@@ -281,15 +282,22 @@ async test "HTTP/3 between this module's client and server" {
 
 ///|
 async test "bodies both ways over HTTP/3" {
-  with_server(port => {
+  let errors = []
+  with_server(on_error=err => errors.push("\{@async.now()}: \{err}"), port => {
     let b = client()
     defer b.close()
     let big = Bytes::makei(500000, i => (i % 241).to_byte())
+    let sent = @async.now()
     let response = b.send(
       @mttp_core.Request::put("https://localhost:\{port}/echo").body_bytes(big),
       defaults,
     )
-    assert_eq(response.headers.get("x-received"), Some("500000"))
+    let received = response.headers.get("x-received")
+    guard response.status == 200 && received == Some("500000") else {
+      fail(
+        "PUT /echo after \{@async.now() - sent} ms: status=\{response.status}, x-received=\{received.unwrap_or("missing")}, server=\{errors.join(", ")}",
+      )
+    }
     assert_true(response.body.read_all(max=1 << 20) == big)
     let response = b.send(
       @mttp_core.Request::get("https://localhost:\{port}/big"),
@@ -651,7 +659,7 @@ async test "a GOAWAY that leaves a request unprocessed refuses it at once" {
   )
   let udp = @socket.UdpServer(@socket.Addr::parse("127.0.0.1:0"))
   defer udp.close()
-  let bound = udp.addr.to_string()
+  let bound = udp.local_addr().to_string()
   let port = bound[bound.rev_find(":").unwrap() + 1:].to_owned()
   @async.with_timeout(10000, () => {
     @async.with_task_group(group => {
@@ -731,6 +739,7 @@ async test "a GOAWAY that leaves a request unprocessed refuses it at once" {
 async fn with_stopped_server(
   run : async (Int32, () -> Unit) -> Unit,
   limits~ : @h1server.ServerLimits = @h1server.ServerLimits::default(),
+  trace~ : Array[String] = [],
 ) -> Int64 {
   let quic = @h3.ServerQuic::from_pem(
     chain=@fs.read_text(testdata("localhost.pem")),
@@ -744,26 +753,40 @@ async fn with_stopped_server(
       let listening = @cond_var.Cond()
       let server = group.spawn(allow_failure=true, () => {
         defer {
-          ended_at = @env.now().reinterpret_as_int64()
+          ended_at = @async.now()
+          trace.push("listener ended at \{ended_at}")
         }
-        @h3server.serve(answer, addr="127.0.0.1:0", quic~, limits~, on_listen=addr => {
-          port.val = Some(
-            @string.parse_int(addr[addr.rev_find(":").unwrap() + 1:]) catch {
-              _ => 0
-            },
-          )
-          listening.broadcast()
-        })
+        @h3server.serve(
+          request => {
+            trace.push("handler started at \{@async.now()}")
+            defer trace.push("handler ended at \{@async.now()}")
+            answer(request)
+          },
+          addr="127.0.0.1:0",
+          quic~,
+          limits~,
+          on_error=error => trace.push("server at \{@async.now()}: \{error}"),
+          on_listen=addr => {
+            port.val = Some(
+              @string.parse_int(addr[addr.rev_find(":").unwrap() + 1:]) catch {
+                _ => 0
+              },
+            )
+            listening.broadcast()
+          },
+        )
       })
       while port.val is None {
         listening.wait()
       }
       run(port.val.unwrap(), () => {
-        stopped_at = @env.now().reinterpret_as_int64()
+        stopped_at = @async.now()
+        trace.push("stop at \{stopped_at}")
         server.cancel()
       })
       server.wait() catch {
-        _ => ()
+        @async.WaitedTaskAlreadyCancelled => trace.push("listener cancelled")
+        error => fail("listener failed: \{error}; \{trace.join(", ")}")
       }
     })
   })
@@ -832,11 +855,11 @@ async test "a stop ends a close_on_shutdown stream over HTTP/3" {
       let source = cell.take()
       let got = Buffer()
       if source.read_some() is Some(first) {
-        got.write_bytes(first)
+        got.write_bytesview(first)
       }
       stop()
       while source.read_some() is Some(bytes) {
-        got.write_bytes(bytes)
+        got.write_bytesview(bytes)
       }
       body.val = Some(@utf8.decode_lossy(got.to_bytes()))
     },
@@ -849,11 +872,14 @@ async test "a stop ends a close_on_shutdown stream over HTTP/3" {
 ///|
 async test "a stop cuts what is still running when drain_ms is out over HTTP/3" {
   let failed : Ref[Bool] = Ref(false)
+  let trace = []
   let took = with_stopped_server(
     limits={ ..@h1server.ServerLimits::default(), drain_ms: 300, },
+    trace~,
     (port, stop) => {
       let b = client()
       defer b.close()
+      let before = drained_started.val
       @async.with_task_group(group => {
         group.spawn_bg(() => {
           (b.send(
@@ -861,16 +887,22 @@ async test "a stop cuts what is still running when drain_ms is out over HTTP/3" 
             defaults,
           )
           |> ignore) catch {
-            _ => failed.val = true
+            error => {
+              trace.push("client at \{@async.now()}: \{error}")
+              failed.val = true
+            }
           }
         })
-        handler_started(drained_started.val)
+        handler_started(before)
         stop()
       })
     },
   )
-  assert_true(failed.val)
-  assert_true(took >= 300L && took < 5000L, msg="the stop took \{took} ms")
+  assert_true(failed.val, msg=trace.join(", "))
+  assert_true(
+    took >= 300L && took < 5000L,
+    msg="the stop took \{took} ms: \{trace.join(", ")}",
+  )
 }
 
 ///|
@@ -997,7 +1029,7 @@ async test "Expect: 100-continue gets a 100 before the body is sent, over HTTP/3
                 ended = ended || end_stream
               }
               Data(stream~, data) => {
-                body.write_bytes(data)
+                body.write_bytesview(data)
                 conn.consume(stream, data.length())
               }
               EndStream(..) => ended = true

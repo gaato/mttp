@@ -84,12 +84,12 @@ priv struct Rule {
 ///|
 /// A strict FIFO expectation queue followed by reusable predicate rules.
 /// An unmatched send is a Protocol failure, never a retryable connection error.
-pub struct BackendStub {
-  priv expected : Array[Rule]
-  priv rules : Array[Rule]
-  priv records : Array[Recorded]
-  priv mut next : Int32
-  priv mut closed : Bool
+struct BackendStub {
+  expected : Array[Rule]
+  rules : Array[Rule]
+  records : Array[Recorded]
+  mut next : Int32
+  mut closed : Bool
 }
 
 ///|

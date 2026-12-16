@@ -187,12 +187,15 @@ async test "a CONNECTION_CLOSE that was lost is sent again in the closing period
     port => {
       let raw = Raw::open(port)
       defer raw.close()
+      let started = @async.now()
       raw.drive(() => raw.conn.handshake_done())
+      let handshake = @async.now() - started
       raw.settle(ms=100)
       // The next datagram is the close, at 300 ms; it is lost. The closing
       // period is three probe timeouts, under 100 ms on a loopback, so
       // the probes below follow it at once.
       raw.lose_next(within_ms=1000)
+      let dropped = @async.now() - started
       // A packet of the connection from another address gets nothing: a
       // connection ID proves nothing of who sends, and answering would
       // reflect the close at whoever the source names.
@@ -202,7 +205,12 @@ async test "a CONNECTION_CLOSE that was lost is sent again in the closing period
       for datagram in raw.conn.datagrams() {
         raw.udp.send(datagram)
       }
-      assert_eq(raw.lose(quiet_ms=20), 0)
+      let replies = raw.lose(quiet_ms=20)
+      assert_eq(
+        replies,
+        0,
+        msg="\{replies} replies on the new port: handshake at \{handshake} ms, datagram lost at \{dropped} ms, checked at \{@async.now() - started} ms",
+      )
       raw.udp.close()
       raw.udp = first
       ignore(raw.get())

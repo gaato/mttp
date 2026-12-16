@@ -1,6 +1,6 @@
 ///|
 fn gen_bytes(size : Int32) -> @qc.Generator[Bytes] {
-  @qc.int_range(0, 256)
+  @qc.int_range(inclusive=false, 0, 256)
   .array_with_size(size)
   .map(a => Bytes::from_array(a.map(i => i.to_byte())))
 }
@@ -15,8 +15,8 @@ test "seeded encode parse round trips random heads payloads keys and roles" {
       Ping,
       Pong,
     ])
-    .zip(@qc.int_range(0, 300))
-    .zip(@qc.int_range(0, 8))
+    .zip(@qc.int_range(inclusive=false, 0, 300))
+    .zip(@qc.int_range(inclusive=false, 0, 8))
     .zip(gen_bytes(4))
   for seed in 0UL..<80UL {
     let (((opcode, size), flags), key) = generator.sample(seed~)
@@ -56,7 +56,7 @@ test "seeded encode parse round trips random heads payloads keys and roles" {
 ///|
 test "arbitrary bytes never hang and preserve partial events under every split" {
   for seed in 0UL..<120UL {
-    let size = @qc.int_range(0, 64).sample(seed~)
+    let size = @qc.int_range(inclusive=false, 0, 64).sample(seed~)
     let bytes = gen_bytes(size).sample(seed=seed + 1000UL)
     for role in [@frame.Role::Client, Server] {
       @sim.check_splits(bytes, pieces => {

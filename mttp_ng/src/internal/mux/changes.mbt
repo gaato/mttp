@@ -13,11 +13,11 @@
 
 ///|
 /// Changes of some shared state, for tasks that wait on it.
-pub struct Changes {
-  priv coordination : &@rt.Coordination
-  priv clock : &@rt.Clock
-  priv timer : &@rt.Timer
-  priv mut signal : &@rt.Signal
+struct Changes {
+  coordination : &@rt.Coordination
+  clock : &@rt.Clock
+  timer : &@rt.Timer
+  mut signal : &@rt.Signal
 }
 
 ///|

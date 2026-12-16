@@ -126,7 +126,7 @@ async test "h3 without a certificate is refused" {
 async test "h3 on a UDP port in use fails serve, and stops its TCP listener" {
   let udp = @socket.UdpServer(@socket.Addr::parse("127.0.0.1:0"))
   defer udp.close()
-  let address = udp.addr.to_string()
+  let address = udp.local_addr().to_string()
   let cert = @fs.read_text(testdata("localhost.pem"))
   let key = @fs.read_text(testdata("localhost.key"))
   let mut listened = false

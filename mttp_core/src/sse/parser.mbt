@@ -47,29 +47,29 @@ let default_max_event_bytes : Int32 = 16 * 1024 * 1024
 
 ///|
 /// An incremental UTF-8 event-stream parser. Create one parser per stream.
-pub struct SseParser {
-  priv max_event_bytes : Int32
-  priv line : Array[Byte]
-  priv data : Array[String]
+struct SseParser {
+  max_event_bytes : Int32
+  line : Array[Byte]
+  data : Array[String]
   // Raw bytes of the lines behind `data`, `event_type` and `last_id`,
   // counted against the bound with the line being read.
-  priv mut data_bytes : Int32
-  priv mut event_bytes : Int32
-  priv mut id_bytes : Int32
-  priv mut first_line : Bool
-  priv mut skip_lf : Bool
-  priv mut event_type : String
-  priv mut last_id : String?
+  mut data_bytes : Int32
+  mut event_bytes : Int32
+  mut id_bytes : Int32
+  mut first_line : Bool
+  mut skip_lf : Bool
+  mut event_type : String
+  mut last_id : String?
   // The spec's last event ID string: `last_id` as of the latest blank line.
-  priv mut committed_id : String?
-  priv mut retry : Int32?
+  mut committed_id : String?
+  mut retry : Int32?
   // The spec's reconnection time: set by each valid `retry` line at once and
   // kept for the life of the parser, including after `finish`.
-  priv mut reconnection_ms : Int32?
-  priv mut finished : Bool
+  mut reconnection_ms : Int32?
+  mut finished : Bool
   // An overflow found after events completed in the same chunk, raised by
   // the next `feed` or `finish` so those events are returned first.
-  priv mut overflow : Bool
+  mut overflow : Bool
 }
 
 ///|

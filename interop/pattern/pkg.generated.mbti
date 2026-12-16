@@ -25,9 +25,7 @@ pub fn text(Int32) -> Bytes
 // Errors
 
 // Types and methods
-pub struct Digest {
-  // private fields
-}
+type Digest
 pub fn Digest::new() -> Self
 pub fn Digest::summary(Self) -> String
 pub fn Digest::update(Self, BytesView) -> Unit

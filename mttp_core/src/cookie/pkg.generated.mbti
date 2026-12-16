@@ -31,9 +31,7 @@ pub fn Cookie::is_expired(Self, Int64) -> Bool
 pub fn Cookie::not_equal(Self, Self) -> Bool
 pub fn Cookie::to_repr(Self) -> @debug.Repr
 
-pub struct CookieJar {
-  // private fields
-}
+type CookieJar
 pub fn CookieJar::attach(Self, @mttp_core.Request) -> @mttp_core.Request
 pub fn CookieJar::clear(Self) -> Unit
 pub fn CookieJar::clear_domain(Self, String) -> Unit

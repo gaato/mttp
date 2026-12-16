@@ -15,13 +15,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        toolchain: [latest, nightly]
+        toolchain: [latest, 1.0-rc, nightly]
     container:
       image: ghcr.io/gaato/moonbit:${{ matrix.toolchain }}
     steps:
+      - name: Use the pre-1.0 socket implementation on 0.10.22
+        if: matrix.toolchain == 'latest'
+        id: sources
+        run: |
+          moon version --all > "$RUNNER_TEMP/toolchain"
+          cat "$RUNNER_TEMP/toolchain"
+          if grep -q '^moonc v0\.10\.22+' "$RUNNER_TEMP/toolchain"; then
+            echo "ref=1c0f1c41153ee4f398f4b3e4abbb226c48bdab67" >> "$GITHUB_OUTPUT"
+            echo '0.10.22 compatibility check at 1c0f1c41153ee4f398f4b3e4abbb226c48bdab67 (legacy sources).' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ steps.sources.outputs.ref || github.sha }}
       # The images carry no registry index, and the full gate runs target
       # tests before its static registry refresh (as in ci.yml).
       - name: Update registry index before testing
@@ -37,13 +48,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        toolchain: [latest, nightly]
+        toolchain: [latest, 1.0-rc, nightly]
     container:
       image: ghcr.io/gaato/moonbit:${{ matrix.toolchain }}
     steps:
+      - name: Use the pre-1.0 socket implementation on 0.10.22
+        if: matrix.toolchain == 'latest'
+        id: sources
+        run: |
+          moon version --all > "$RUNNER_TEMP/toolchain"
+          cat "$RUNNER_TEMP/toolchain"
+          if grep -q '^moonc v0\.10\.22+' "$RUNNER_TEMP/toolchain"; then
+            echo "ref=1c0f1c41153ee4f398f4b3e4abbb226c48bdab67" >> "$GITHUB_OUTPUT"
+            echo '0.10.22 compatibility check at 1c0f1c41153ee4f398f4b3e4abbb226c48bdab67 (legacy sources).' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ steps.sources.outputs.ref || github.sha }}
       - name: nghttp2, nghttp3, ngtcp2 and OpenSSL's headers and libraries, and curl
         run: |
           echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
@@ -62,7 +84,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     container:
-      image: ghcr.io/gaato/moonbit:0.10.22-124d61d05
+      image: ghcr.io/gaato/moonbit:1.0.0-rc2-ca74ebe6d
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -148,7 +170,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     container:
-      image: ghcr.io/gaato/moonbit:0.10.22-124d61d05
+      image: ghcr.io/gaato/moonbit:1.0.0-rc2-ca74ebe6d
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -180,7 +202,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     container:
-      image: ghcr.io/gaato/moonbit:0.10.22-124d61d05
+      image: ghcr.io/gaato/moonbit:1.0.0-rc2-ca74ebe6d
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

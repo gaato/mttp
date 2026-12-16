@@ -57,7 +57,7 @@ async fn sniff(
       }
       match
         (conn.read(max_len=preface.length() - got.length()) catch { _ => None }) {
-        Some(bytes) => got.write_bytes(bytes)
+        Some(bytes) => got.write_bytesview(bytes)
         None => {
           gone = true
           return

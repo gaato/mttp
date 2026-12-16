@@ -15,9 +15,9 @@ pub(open) trait RateLimiter {
 ///|
 /// An admission issued by a RateLimiter. Return it only to its issuing limiter.
 /// Copies identify the same admission; a second release is ignored.
-pub struct Admission {
-  priv bucket : String
-  priv sequence : Int64
+struct Admission {
+  bucket : String
+  sequence : Int64
 }
 
 ///|
@@ -41,8 +41,8 @@ pub fn Admission::sequence(self : Admission) -> Int64 {
 
 ///|
 /// Admission without throttling or retained state.
-pub struct NoLimiter {
-  priv mut sequence : Int64
+struct NoLimiter {
+  mut sequence : Int64
 }
 
 ///|

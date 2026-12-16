@@ -7,6 +7,13 @@ never does.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16
+
+### Changed
+
+- Updated the immutable collections and opaque types for MoonBit 1.0.0-rc2.
+  Projects on 0.10.22 can keep `gaato/mttp_core@0.3.3`.
+
 ## [0.3.3] - 2026-11-27
 
 ### Added

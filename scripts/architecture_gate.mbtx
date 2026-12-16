@@ -770,37 +770,34 @@ fn run_self_test(files : Map[String, String]) -> Unit raise {
       "///|\ntest {\n  let r = Ref(0)\n  r.val = 1\n}\n",
     ),
   ])
-  // Experimental packages.
-  let async_pkg = (allow : String) => {
+  // Experimental packages (gaato/mttp_core/driver; core/async is not one
+  // after MoonBit 0.10.22, so the column allows it nowhere).
+  let driver_pkg = (allow : String) => {
     pkg(
       "mttp/src/runtime",
-      "import {\n  \"moonbitlang/core/async\",\n  \"moonbitlang/core/async/fs\",\n}\n\noptions(\n  \"allow-experimental-packages\": \{allow},\n)\n",
+      "import {\n  \"gaato/mttp_core/driver\",\n  \"moonbitlang/core/async\",\n}\n\noptions(\n  \"allow-experimental-packages\": \{allow},\n)\n",
     )
   }
-  accepts("a listed allow", [
-    async_pkg("[\"moonbitlang/core/async\", \"moonbitlang/core/async/fs\"]"),
-  ])
+  accepts("a listed allow", [driver_pkg("[\"gaato/mttp_core/driver\"]")])
   accepts("a multi-line listed allow", [
-    async_pkg(
-      "[\n    \"moonbitlang/core/async\",\n    \"moonbitlang/core/async/fs\",\n  ]",
-    ),
+    driver_pkg("[\n    \"gaato/mttp_core/driver\",\n  ]"),
   ])
-  rejects("allow true", [async_pkg("true")], "experimental")
+  rejects("allow true", [driver_pkg("true")], "experimental")
   rejects(
     "a malformed allow",
-    [async_pkg("\"moonbitlang/core/async\"")],
+    [driver_pkg("\"gaato/mttp_core/driver\"")],
     "experimental",
   )
   rejects(
     "an allow the row does not list",
-    [async_pkg("[\"moonbitlang/core/async\", \"gaato/mttp_core/sim\"]")],
+    [driver_pkg("[\"gaato/mttp_core/driver\", \"moonbitlang/core/async\"]")],
     "experimental",
   )
   rejects(
     "a stale allow entry",
     [
-      async_pkg(
-        "[\"moonbitlang/core/async\", \"moonbitlang/core/async/socket\"]",
+      pkg(
+        "mttp/src/runtime", "import {\n  \"moonbitlang/core/async\",\n}\n\noptions(\"allow-experimental-packages\": [\"gaato/mttp_core/driver\"])\n",
       ),
     ],
     "experimental",

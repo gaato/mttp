@@ -14,7 +14,7 @@ fn pool_of(
     pool.resources[id] = conn
     let entries = pool.control.parked
       .get(origin)
-      .unwrap_or(@vector.Vector::new())
+      .unwrap_or(@vector.Vector::empty())
     let entry : @control.Idle = {
       id,
       user_agent,
@@ -23,7 +23,7 @@ fn pool_of(
     }
     pool.control = {
       ..pool.control,
-      parked: pool.control.parked.add(origin, entries.push(entry)),
+      parked: pool.control.parked.insert(origin, entries.push(entry)),
     }
   }
   pool

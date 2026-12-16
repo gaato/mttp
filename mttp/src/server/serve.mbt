@@ -157,7 +157,7 @@ async fn run_listener(
   let clock = @runtime.AsyncClock::new()
   let timer = @runtime.ClockTimer::new(clock~)
   let coordination = @runtime.RuntimeCoordination::new()
-  on_listen(listener.addr.to_string())
+  on_listen(listener.local_addr().to_string())
   @async.with_task_group(outer => {
     let worker = outer.spawn(allow_failure=true, () => {
       @async.protect_from_cancel(() => {
@@ -209,7 +209,7 @@ async fn run_listener(
               if state.control.stopping() {
                 break
               }
-              let (tcp, peer) = listener.accept() catch {
+              let tcp = listener.accept() catch {
                 error => {
                   if !state.step(AcceptFailed) {
                     break
@@ -235,8 +235,8 @@ async fn run_listener(
                 }
                 session({
                   conn,
-                  peer: peer.to_string(),
-                  authority: listener.addr.to_string(),
+                  peer: tcp.remote_addr().to_string(),
+                  authority: listener.local_addr().to_string(),
                   clock,
                   timer,
                   coordination,

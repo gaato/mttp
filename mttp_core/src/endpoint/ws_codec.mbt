@@ -1,9 +1,9 @@
 ///|
 /// A message representation and its schema. The underlying Session bounds
 /// wire/message bytes; JSON parsing uses JsonCodec's bounded body decoder.
-pub struct WsCodec[T] {
-  priv text : Bool
-  priv body : @schema.BodyCodec[T]
+struct WsCodec[T] {
+  text : Bool
+  body : @schema.BodyCodec[T]
 }
 
 ///|
@@ -75,10 +75,10 @@ pub extend WsReceiveError with @debug.Debug::{to_repr}
 
 ///|
 /// A Session with receive/send types. Copies share the underlying session.
-pub struct TypedSession[R, W] {
-  priv session : &@ws.Session
-  priv incoming : WsCodec[R]
-  priv outgoing : WsCodec[W]
+struct TypedSession[R, W] {
+  session : &@ws.Session
+  incoming : WsCodec[R]
+  outgoing : WsCodec[W]
 }
 
 ///|

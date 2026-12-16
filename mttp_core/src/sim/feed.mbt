@@ -15,15 +15,15 @@ pub(all) enum FeedStep {
 ///|
 /// A scripted `BodyStream` on a Driver that counts reads, closes and
 /// cancelled reads. EOF is permanent and a missing `End` is implicit.
-pub struct Feed {
-  priv driver : @driver.Driver
-  priv script : Array[FeedStep]
-  priv mut next : Int32
-  priv mut reads : Int32
-  priv mut closes : Int32
-  priv mut cancelled : Int32
-  priv mut closed : Bool
-  priv mut ended : Bool
+struct Feed {
+  driver : @driver.Driver
+  script : Array[FeedStep]
+  mut next : Int32
+  mut reads : Int32
+  mut closes : Int32
+  mut cancelled : Int32
+  mut closed : Bool
+  mut ended : Bool
 }
 
 ///|

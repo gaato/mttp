@@ -103,7 +103,7 @@ fn decode_in_pieces(
   let mut at = 0
   for ;; {
     match decoder.pull() {
-      Slice(bytes) => out.write_bytes(bytes)
+      Slice(bytes) => out.write_bytesview(bytes)
       NeedInput =>
         if at < wire.length() {
           let end = (at + piece).min(wire.length())
@@ -129,7 +129,7 @@ fn encode_with(
   let mut fed = false
   for ;; {
     match encoder.pull() {
-      Slice(bytes) => out.write_bytes(bytes)
+      Slice(bytes) => out.write_bytesview(bytes)
       NeedInput =>
         if fed {
           encoder.end()
@@ -417,7 +417,7 @@ test "a deflate body whose first chunk is one byte decodes without joining chunk
   let pieces = [wire[:1].to_owned(), wire[1:].to_owned()]
   for ;; {
     match decoder.pull() {
-      Slice(bytes) => out.write_bytes(bytes)
+      Slice(bytes) => out.write_bytesview(bytes)
       NeedInput =>
         if pieces.is_empty() {
           decoder.end()

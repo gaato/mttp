@@ -1,6 +1,6 @@
 # Migration examples
 
-The before files use MoonBit 0.10.21's `moonbitlang/core/async/http`;
+The before files use MoonBit 1.0.0-rc2's `moonbitlang/core/async/http` and
 the after files use `gaato/mttp`. See [MIGRATING.md](../../MIGRATING.md)
 for the imports and the differences each pair illustrates.
 

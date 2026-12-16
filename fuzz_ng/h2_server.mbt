@@ -32,6 +32,7 @@ fn block_size(fields : Array[(String, String)]) -> Int32 {
 }
 
 ///|
+#export_name("mttp_fuzz_h2_server")
 pub fn fuzz_h2_server(data : Bytes) -> Int32 {
   let input = Input::new(data)
   let mode = input.byte()

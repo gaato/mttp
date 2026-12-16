@@ -73,11 +73,11 @@ pub struct Head {
 
 ///|
 /// What an input writes when the client interpreter encodes a request.
-pub struct RequestSink {
-  priv captures : Map[String, String]
-  priv query : Array[(String, String)]
-  priv mut headers : @mttp_core.Headers
-  priv mut body : @mttp_core.Body
+struct RequestSink {
+  captures : Map[String, String]
+  query : Array[(String, String)]
+  mut headers : @mttp_core.Headers
+  mut body : @mttp_core.Body
 }
 
 ///|
@@ -92,17 +92,17 @@ fn RequestSink::new() -> RequestSink {
 
 ///|
 /// A decoded head whose remaining work may require the bounded body.
-pub struct Staged[T] {
-  priv needs_body : Bool
-  priv finish : (BodyValue) -> T raise InputErrors
+struct Staged[T] {
+  needs_body : Bool
+  finish : (BodyValue) -> T raise InputErrors
 }
 
 ///|
 /// Bidirectional request encoding and staged decoding with documentation atoms.
-pub struct Input[T] {
-  priv atoms : Array[Atom]
-  priv decode : (Head) -> Staged[T] raise InputErrors
-  priv encode : (T, RequestSink) -> Unit
+struct Input[T] {
+  atoms : Array[Atom]
+  decode : (Head) -> Staged[T] raise InputErrors
+  encode : (T, RequestSink) -> Unit
 }
 
 ///|

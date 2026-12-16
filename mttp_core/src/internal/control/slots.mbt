@@ -53,8 +53,8 @@ pub fn SlotState::new(max_total? : Int32, max_per_origin? : Int32) -> SlotState 
     max_total: max_total.map(n => n.max(1)),
     max_per_origin: max_per_origin.map(n => n.max(1)),
     in_use: 0,
-    per_origin: @persistent.HashMap::new(),
-    waiting: @vector.Vector::new(),
+    per_origin: @persistent.HashMap::empty(),
+    waiting: @vector.Vector::empty(),
     closed: false,
   }
 }
@@ -73,7 +73,7 @@ fn SlotState::take(self : SlotState, origin : String) -> SlotState {
   {
     ..self,
     in_use: self.in_use + 1,
-    per_origin: self.per_origin.add(
+    per_origin: self.per_origin.insert(
       origin,
       self.per_origin.get(origin).unwrap_or(0) + 1,
     ),
@@ -99,7 +99,7 @@ pub fn SlotState::acquire(
   } else {
     {
       state: { ..self, waiting: self.waiting.push({ id, origin, }), },
-      notifications: @vector.Vector::new(),
+      notifications: @vector.Vector::empty(),
     }
   }
 }
@@ -111,12 +111,12 @@ pub fn SlotState::acquire(
 pub fn SlotState::release(self : SlotState, origin : String) -> SlotChange {
   let count = self.per_origin.get(origin).unwrap_or(0)
   if count <= 0 {
-    return { state: self, notifications: @vector.Vector::new(), }
+    return { state: self, notifications: @vector.Vector::empty(), }
   }
   let counts = if count == 1 {
     self.per_origin.remove(origin)
   } else {
-    self.per_origin.add(origin, count - 1)
+    self.per_origin.insert(origin, count - 1)
   }
   let mut state = { ..self, in_use: self.in_use - 1, per_origin: counts, }
   let remaining = []
@@ -150,7 +150,7 @@ pub fn SlotState::abandon(self : SlotState, id : Int64) -> SlotChange {
 /// acquire. Slots in use stay until released.
 pub fn SlotState::stop(self : SlotState) -> SlotChange {
   {
-    state: { ..self, closed: true, waiting: @vector.Vector::new(), },
+    state: { ..self, closed: true, waiting: @vector.Vector::empty(), },
     notifications: self.waiting.map(ticket => (ticket.id, Refused)),
   }
 }

@@ -23,9 +23,5 @@ import {
 supported_targets = "js + native + wasm"
 
 options(
-  "allow-experimental-packages": [
-    "moonbitlang/core/async",
-    "moonbitlang/core/async/cond_var",
-  ],
   targets: { "entry_test.mbt": [ "native", "wasm" ] },
 )

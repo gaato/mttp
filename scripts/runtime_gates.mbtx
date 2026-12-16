@@ -2,7 +2,7 @@
 import {
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
-  "moonbitlang/core/async/shell",
+  "moonbitlang/core/async/process",
   "moonbitlang/core/env",
   "moonbitlang/core/string",
 }
@@ -267,6 +267,17 @@ fn moon_env(target : String) -> Map[String, String] {
 }
 
 ///|
+async fn run_moon(
+  args : Array[String],
+  env~ : Map[String, String] = {},
+  stdout~ : @process.ProcessOutput = Collect,
+) -> @process.ProcessResult {
+  @async.with_timeout(timeout_ms(), () => {
+    @process.run("moon", args, extra_env=env, stdout~, stderr=Collect)
+  })
+}
+
+///|
 fn timeout_ms() -> Int32 {
   let seconds = @env.get_env_var("GATES_TEST_TIMEOUT").unwrap_or("600")
   (@string.parse_int(seconds) catch { _ => 600 }) * 1000
@@ -295,8 +306,7 @@ async fn run_tests(
       println(
         "+ moon check --deny-warn --target \{target} (\{workspace.length()} packages)",
       )
-      let checked = @shell.Cmd(
-        "moon",
+      let checked = run_moon(
         [
           "check",
           "--deny-warn",
@@ -306,9 +316,9 @@ async fn run_tests(
           ..workspace.map(pkg => pkg.dir),
         ],
         env=moon_env(target),
-      ).output(timeout_ms=timeout_ms())
-      let log = checked.stdout() + checked.stderr()
-      if checked.exit_code() != 0 || log.contains(experimental_warning) {
+      )
+      let log = checked.stdout_text() + checked.stderr_text()
+      if checked.exit_code != 0 || log.contains(experimental_warning) {
         println(log)
         failures.push("moon check on \{target}")
       }
@@ -317,27 +327,25 @@ async fn run_tests(
     // Build examples before package tests so a clean checkout has artifacts.
     let examples = selected.filter(pkg => pkg.example).map(pkg => pkg.dir)
     if !examples.is_empty() {
-      let built = @shell.Cmd(
-        "moon",
+      let built = run_moon(
         ["build", "--deny-warn", "--target", target, ..examples],
         env=moon_env(target),
-      ).output(timeout_ms=timeout_ms())
-      if built.exit_code() != 0 {
-        println(built.stdout() + built.stderr())
+      )
+      if built.exit_code != 0 {
+        println(built.stdout_text() + built.stderr_text())
         failures.push("moon build examples on \{target}")
       }
     }
     for pkg in selected {
       if pkg.isolated_module is Some(module_dir) {
-        let checked = @shell.Cmd(
-          "moon",
+        let checked = run_moon(
           [
             "-C", module_dir, "check", "--deny-warn", "--no-mbti", "--target", target,
           ],
           env=moon_env(target),
-        ).output(timeout_ms=timeout_ms())
-        let log = checked.stdout() + checked.stderr()
-        if checked.exit_code() != 0 || log.contains(experimental_warning) {
+        )
+        let log = checked.stdout_text() + checked.stderr_text()
+        if checked.exit_code != 0 || log.contains(experimental_warning) {
           println(log)
           failures.push("isolated moon check \{pkg.name} on \{target}")
         }
@@ -345,13 +353,12 @@ async fn run_tests(
       if pkg.benchmark {
         // Link the executable as well as checking it; executing a benchmark
         // here would turn host-dependent timings into a CI workload.
-        let built = @shell.Cmd(
-          "moon",
+        let built = run_moon(
           ["build", "--deny-warn", "--target", target, pkg.dir],
           env=moon_env(target),
-        ).output(timeout_ms=timeout_ms())
-        let log = built.stdout() + built.stderr()
-        if built.exit_code() != 0 || log.contains(experimental_warning) {
+        )
+        let log = built.stdout_text() + built.stderr_text()
+        if built.exit_code != 0 || log.contains(experimental_warning) {
           println(log)
           failures.push("moon build \{pkg.name} on \{target}")
         } else {
@@ -360,8 +367,7 @@ async fn run_tests(
         continue
       }
       let key = key_of(pkg, target)
-      let result = @shell.Cmd(
-        "moon",
+      let result = run_moon(
         match pkg.isolated_module {
           Some(module_dir) =>
             [
@@ -377,15 +383,15 @@ async fn run_tests(
           None => ["test", "--deny-warn", "--target", target, pkg.dir]
         },
         env=moon_env(target),
-      ).output(timeout_ms=timeout_ms())
-      let log = result.stdout() + result.stderr()
+      )
+      let log = result.stdout_text() + result.stderr_text()
       let summaries = log
         .split("\n")
         .filter(line => line.trim().has_prefix("Total tests: "))
         .map(line => line.trim().to_owned())
         .to_array()
-      let failure = if result.exit_code() != 0 {
-        Some("moon test exited with status \{result.exit_code()}")
+      let failure = if result.exit_code != 0 {
+        Some("moon test exited with status \{result.exit_code}")
       } else if log.contains(experimental_warning) {
         Some("an experimental package is used but not listed")
       } else if summaries.last() is Some(summary) {
@@ -408,6 +414,40 @@ async fn run_tests(
         }
       } else {
         Some("no 'Total tests' line")
+      }
+      if failure is None &&
+        target == "native" &&
+        pkg.name == "gaato/mttp_core/router" {
+        // The native driver skips panic tests. Observe Router::must in a
+        // separate process and reject unrelated build or runtime failures.
+        let env = moon_env(target)
+        env["MTTP_PROBE_ROUTER_ABORT"] = "1"
+        let probe = run_moon(
+          [
+            "test",
+            "--deny-warn",
+            "--target",
+            "native",
+            pkg.dir,
+            "--filter",
+            "Router::must rejects a duplicate route",
+          ],
+          env~,
+        )
+        let diagnostic = probe.stdout_text() + probe.stderr_text()
+        if probe.exit_code == 0 ||
+          !diagnostic.contains(
+            "endpoint definition problems: /twice: conflicts with /twice",
+          ) ||
+          !diagnostic.contains("PanicError") {
+          println(diagnostic)
+          failed[key] = ()
+          failures.push(
+            "native Router::must did not abort with the duplicate route",
+          )
+        } else {
+          println("+ native Router::must abort confirmed")
+        }
       }
       if failure is Some(message) {
         println(log)
@@ -641,25 +681,17 @@ async fn interfaces() -> Unit {
     }
   }
   // Runtime types and per-target agreement.
-  let info = @shell.Cmd("moon", ["info", "--target", "all"], stdout=Discard).output(
-    timeout_ms=timeout_ms(),
-  )
-  if info.exit_code() != 0 {
-    println(info.stderr())
+  let info = run_moon(["info", "--target", "all"], stdout=Discard)
+  if info.exit_code != 0 {
+    println(info.stderr_text())
     raise GateError("moon info --target all failed")
   }
   let isolated : Map[String, Unit] = Map([])
   for pkg in pkgs {
     if pkg.isolated_module is Some(dir) && !isolated.contains(dir) {
       isolated[dir] = ()
-      let info = @shell.Cmd("moon", [
-        "-C",
-        dir,
-        "info",
-        "--target",
-        pkg.targets.join("+"),
-      ]).output(timeout_ms=timeout_ms())
-      if info.exit_code() != 0 {
+      let info = run_moon(["-C", dir, "info", "--target", pkg.targets.join("+")])
+      if info.exit_code != 0 {
         raise GateError("isolated moon info failed: \{dir}")
       }
     }

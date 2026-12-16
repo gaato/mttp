@@ -39,10 +39,10 @@ pub fn close_unclaimed(attributes : @mttp_core.Attributes) -> Unit {
 /// Tracks only unclaimed upgrades so an engine or Client can reclaim them on
 /// close. Taking or discarding an upgrade removes it immediately; completed
 /// history is never retained. Claimed connections belong to their caller.
-pub struct Upgrades {
-  priv mut pending : Map[Int64, TrackedUpgrade]
-  priv mut next_id : Int64
-  priv mut closed : Bool
+struct Upgrades {
+  mut pending : Map[Int64, TrackedUpgrade]
+  mut next_id : Int64
+  mut closed : Bool
 }
 
 ///|

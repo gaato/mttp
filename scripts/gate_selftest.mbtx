@@ -8,9 +8,11 @@ import {
 
 // Exercises the real entry point, `scripts/gates.sh quick`, on a tiny copy of
 // the workspace: one four-target module and one runtime module that imports
-// moonbitlang/core/async. Each probe changes one thing and expects the gate
-// to fail with a given message, so the count parser and the experimental
-// warning check are tested where they run, not in a copy.
+// moonbitlang/core/async and an experimental package of its own (core/async
+// itself is not experimental after MoonBit 0.10.22). Each probe changes one
+// thing and expects the gate to fail with a given message, so the count
+// parser and the experimental warning check are tested where they run, not
+// in a copy.
 
 ///|
 suberror SelfTestFailed {
@@ -22,7 +24,7 @@ let modules_tsv : String =
   #|# The self-test's modules.
   #|dir	name	kind	targets	module_deps	package_imports	experimental	release	gate
   #|portable	selftest/portable	four-target	wasm-gc,wasm,js,native	-	moonbitlang/core	-	yes	full
-  #|runtime	selftest/runtime	runtime	native	-	moonbitlang/core	moonbitlang/core/async	yes	full
+  #|runtime	selftest/runtime	runtime	native	-	moonbitlang/core	selftest/runtime/exp	yes	full
   #|benchmark	selftest/benchmark	benchmark	native	-	moonbitlang/core	-	no	full
   #|
 
@@ -30,11 +32,31 @@ let modules_tsv : String =
 let runtime_pkg : String =
   #|import {
   #|  "moonbitlang/core/async",
+  #|  "selftest/runtime/exp",
   #|} for "test"
   #|
   #|options(
-  #|  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+  #|  "allow-experimental-packages": [ "selftest/runtime/exp" ],
   #|)
+  #|
+
+///|
+/// The runtime module's experimental package, which its root's tests import.
+let exp_pkg : String =
+  #|options(experimental: true)
+  #|
+
+///|
+let exp_source : String =
+  #|///|
+  #|pub fn one() -> Int {
+  #|  1
+  #|}
+  #|
+  #|///|
+  #|test "one" {
+  #|  assert_eq(one(), 1)
+  #|}
   #|
 
 ///|
@@ -42,6 +64,7 @@ let runtime_test : String =
   #|///|
   #|async test "runs" {
   #|  @async.sleep(1)
+  #|  assert_eq(@exp.one(), 1)
   #|}
   #|
 
@@ -393,9 +416,13 @@ async fn main {
       rows.push(name + "\t" + name + "\t" + target + "\t1")
     }
   }
+  rows.push("selftest/runtime\tselftest/runtime/exp\tnative\t1")
   @fs.write_text(root + "/portable/src/moon.pkg", "")
   @fs.write_text(root + "/runtime/src/moon.pkg", runtime_pkg)
   @fs.write_text(root + "/runtime/src/runs_test.mbt", runtime_test)
+  @fs.mkdir(root + "/runtime/src/exp")
+  @fs.write_text(root + "/runtime/src/exp/moon.pkg", exp_pkg)
+  @fs.write_text(root + "/runtime/src/exp/exp.mbt", exp_source)
   let manifest = rows.join("\n") + "\n"
   let source = root + "/portable/src/check_test.mbt"
   let visible = "///|\ntest \"visible\" {\n  assert_true(true)\n}\n"
@@ -474,7 +501,7 @@ async fn main {
   @fs.write_text(root + "/scripts/test_manifest.tsv", manifest)
   @fs.write_text(
     root + "/runtime/src/moon.pkg",
-    "import {\n  \"moonbitlang/core/async\",\n} for \"test\"\n",
+    runtime_pkg[:runtime_pkg.find("\noptions(").unwrap()].to_owned() + "\n",
   )
   probe(
     root,

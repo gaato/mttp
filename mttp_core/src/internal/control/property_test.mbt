@@ -14,9 +14,9 @@ priv enum SlotOp {
 ///|
 fn gen_slot_ops() -> @qc.Generator[Array[SlotOp]] {
   @qc.frequency([
-    (8, @qc.int_range(0, 3).map(n => SlotOp::Acquire(n))),
-    (6, @qc.int_range(0, 3).map(n => SlotOp::Release(n))),
-    (3, @qc.int_range(0, 8).map(n => SlotOp::Abandon(n))),
+    (8, @qc.int_range(inclusive=false, 0, 3).map(n => SlotOp::Acquire(n))),
+    (6, @qc.int_range(inclusive=false, 0, 3).map(n => SlotOp::Release(n))),
+    (3, @qc.int_range(inclusive=false, 0, 8).map(n => SlotOp::Abandon(n))),
     (1, @qc.pure(SlotOp::Stop)),
   ]).array_with_size(120)
 }
@@ -165,10 +165,10 @@ priv enum PoolOp {
 
 ///|
 fn gen_pool_ops() -> @qc.Generator[Array[PoolOp]] {
-  let origin = @qc.int_range(0, 3)
-  let agent = @qc.int_range(0, 3)
+  let origin = @qc.int_range(inclusive=false, 0, 3)
+  let agent = @qc.int_range(inclusive=false, 0, 3)
   // Mostly forward steps of the clock, sometimes backward.
-  let step = @qc.int_range(-3, 12)
+  let step = @qc.int_range(inclusive=false, -3, 12)
   @qc.frequency([
     (6, origin.zip_with3(agent, step, (o, a, dt) => PoolOp::Put(o, a, dt))),
     (6, origin.zip_with3(agent, step, (o, a, dt) => PoolOp::Take(o, a, dt))),
@@ -262,12 +262,12 @@ test "pool transitions keep caps and account for every connection once" {
 
 ///|
 fn gen_server_events() -> @qc.Generator[Array[@control.ServerEvent]] {
-  let id = @qc.int_range(1, 6).map(n => n.to_int64())
+  let id = @qc.int_range(inclusive=false, 1, 6).map(n => n.to_int64())
   @qc.frequency([
     (4, id.map(n => @control.ServerEvent::Accepted(n))),
     (
       5,
-      id.zip_with(@qc.int_range(0, 2), (id, busy) => {
+      id.zip_with(@qc.int_range(inclusive=false, 0, 2), (id, busy) => {
         @control.ServerEvent::Activity(id, busy == 1)
       }),
     ),

@@ -5,7 +5,7 @@
 
 name = "gaato/mttp_core"
 
-version = "0.3.3"
+version = "0.4.0"
 
 license = "Apache-2.0"
 

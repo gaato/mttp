@@ -8,16 +8,16 @@
 /// parks a reusable connection for the next request to the same origin, or
 /// closed, which closes it. TLS and its trust settings belong to the
 /// `Dialer`; the client reads no host environment.
-pub struct Client {
-  priv dialer : &@rt.Dialer
-  priv clock : &@rt.Clock
-  priv timer : &@rt.Timer
-  priv coordination : &@rt.Coordination
-  priv config : ClientConfig
-  priv proxies : Proxies
-  priv pool : IdlePool[Wire]
-  priv slots : Slots
-  priv upgrades : @rt.Upgrades
+struct Client {
+  dialer : &@rt.Dialer
+  clock : &@rt.Clock
+  timer : &@rt.Timer
+  coordination : &@rt.Coordination
+  config : ClientConfig
+  proxies : Proxies
+  pool : IdlePool[Wire]
+  slots : Slots
+  upgrades : @rt.Upgrades
 }
 
 ///|
