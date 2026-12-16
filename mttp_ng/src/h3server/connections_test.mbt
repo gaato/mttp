@@ -13,6 +13,7 @@ priv struct Raw {
   statuses : Map[Int64, String]
   ended : Array[Int64]
   mut closed : (Bool, Int64)?
+  mut peer_close : Bytes?
   /// The server rejected the connection's early data.
   mut rejected : Bool
 }
@@ -32,6 +33,7 @@ async fn Raw::open(port : Int32, resumption? : Bytes) -> Raw {
     statuses: Map([]),
     ended: [],
     closed: None,
+    peer_close: None,
     rejected: false,
   }
 }
@@ -74,7 +76,14 @@ async fn Raw::step(self : Raw) -> Unit {
     () => self.udp.recv(max_len=65536),
   )
   match got {
-    Some(datagram) => self.conn.read(datagram) catch { _ => () }
+    Some(datagram) => {
+      self.conn.read(datagram) catch {
+        _ => ()
+      }
+      if self.conn.closed_by_peer() {
+        self.peer_close = Some(datagram)
+      }
+    }
     None =>
       if self.conn.expiry_ms() == Some(0) {
         self.conn.on_expiry() catch {
@@ -117,12 +126,38 @@ async fn Raw::settle(self : Raw, ms~ : Int32) -> Unit {
 }
 
 ///|
-/// Receives the server's next datagram and drops it, as if it were lost.
-async fn Raw::lose_next(self : Raw, within_ms~ : Int32) -> Unit {
-  guard @async.with_timeout_opt(within_ms, () => self.udp.recv(max_len=65536))
-    is Some(_) else {
-    fail("nothing arrived within \{within_ms} ms")
-  }
+/// A late handshake datagram is not the idle close. The idle clock starts
+/// on the server's first receive, between our first send and handshake
+/// completion. Keep dropping input across that interval shifted by the
+/// header timeout. The server keeps the close for three probe timeouts.
+async fn Raw::lose_idle_close(
+  self : Raw,
+  first_send~ : Int64,
+  handshake_done~ : Int64,
+  idle_ms~ : Int32,
+) -> Array[Bytes] {
+  let earliest = first_send + idle_ms.to_int64()
+  let latest = handshake_done + idle_ms.to_int64()
+  let dropped = []
+  @async.with_timeout(1000, () => {
+    while dropped.is_empty() {
+      let packet = self.udp.recv(max_len=65536)
+      if @async.now() >= earliest {
+        dropped.push(packet)
+      }
+    }
+    let left = latest - @async.now()
+    if left > 0L {
+      ignore(
+        @async.with_timeout_opt(left.to_int(), () => {
+          while true {
+            dropped.push(self.udp.recv(max_len=65536))
+          }
+        }),
+      )
+    }
+  })
+  dropped
 }
 
 ///|
@@ -189,12 +224,17 @@ async test "a CONNECTION_CLOSE that was lost is sent again in the closing period
       defer raw.close()
       let started = @async.now()
       raw.drive(() => raw.conn.handshake_done())
-      let handshake = @async.now() - started
+      let handshake_done = @async.now()
+      let handshake = handshake_done - started
       raw.settle(ms=100)
-      // The next datagram is the close, at 300 ms; it is lost. The closing
+      // Lose the close, which cannot come before 300 ms. The closing
       // period is three probe timeouts, under 100 ms on a loopback, so
       // the probes below follow it at once.
-      raw.lose_next(within_ms=1000)
+      let lost = raw.lose_idle_close(
+        first_send=started,
+        handshake_done~,
+        idle_ms=300,
+      )
       let dropped = @async.now() - started
       // A packet of the connection from another address gets nothing: a
       // connection ID proves nothing of who sends, and answering would
@@ -216,6 +256,9 @@ async test "a CONNECTION_CLOSE that was lost is sent again in the closing period
       ignore(raw.get())
       raw.drive(() => raw.closed is Some(_), within_ms=2000)
       assert_eq(raw.closed, Some((true, @h3.H3_NO_ERROR)))
+      // The server repeats the saved datagram. A delayed first close
+      // would pass the close-code assertion alone.
+      assert_true(lost.contains(raw.peer_close.unwrap()))
     },
   )
 }
@@ -233,9 +276,13 @@ async test "a packet for a connection the server forgot gets a Stateless Reset" 
     port => {
       let raw = Raw::open(port)
       defer raw.close()
+      let started = @async.now()
       raw.drive(() => raw.conn.handshake_done())
+      let handshake_done = @async.now()
       raw.settle(ms=100)
-      raw.lose_next(within_ms=1000)
+      ignore(
+        raw.lose_idle_close(first_send=started, handshake_done~, idle_ms=300),
+      )
       // Three probe timeouts on a loopback are well under a second.
       @async.sleep(1000)
       ignore(raw.get())
