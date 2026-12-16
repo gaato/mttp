@@ -23,7 +23,9 @@ pub(open) trait Conn {
   /// Whether the connection already holds a read result (bytes, EOF, or a
   /// permanent read error). A read cancelled at its deadline may still have
   /// committed that result. Inspecting it neither consumes it nor performs
-  /// I/O. The default `false` means no result is known.
+  /// I/O. A layered adapter can also report input held by the connection
+  /// beneath it, even if that input may be a control message. The default
+  /// `false` means no result is known.
   fn has_read_result(Self) -> Bool = _
   /// Writes all of `bytes`, or raises. A write after `close` raises.
   /// Raising `Closed` promises that none of `bytes` was sent: the

@@ -18,8 +18,12 @@ and builds on every target.
 
 `Conn::has_read_result()` lets an adapter report bytes, EOF or a permanent
 read error it retained when a read was cancelled. The idle HTTP/1.1 check
-uses it after the timer expires. Adapters that cannot inspect this state
-without performing I/O can keep the default (`false`).
+uses it after the timer expires. Wrappers can forward this method to the
+connection they wrap. The TLS adapter checks both layers because the
+reader beneath it may have saved an alert before TLS saw it. This can
+cost a connection reuse when the input was only a control message.
+Adapters that cannot inspect this state without performing I/O can keep
+the default (`false`).
 
 `default_random` returns a sample in [0, 1) for jitter and boundaries; it is
 not for secrets.
