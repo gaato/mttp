@@ -17,19 +17,21 @@ moon add gaato/mttp
 moon add gaato/mttp_ng
 ```
 
-Building it needs Node, and pkg-config to find the libraries. The module's
-`build.js` runs when your program builds and adds each library to its link
-line. Only the packages your program imports are compiled and linked.
+For the examples below, import `"gaato/mttp"` and `"gaato/mttp_ng"` in
+`moon.pkg`. Both examples use the native target.
+
+Install Node and pkg-config. When your program builds, Node runs
+`build.js` to find the libraries with pkg-config and pass their flags to
+the linker. The packages you import determine which libraries you need.
 
 | What you import | Needs |
 | --- | --- |
-| HTTP/2 and HTTP/1.1 (`backend()`, `serve()` without `h3`, `h2client`, `h2server`, `tls`) | nghttp2 1.59 or later, OpenSSL 3.0 or later |
-| HTTP/3 (`backend(http3=true)`, `serve(h3=true)`, `h3`, `h3client`, `h3server`) | also ngtcp2 1.12 or later with its OpenSSL crypto library, nghttp3, and OpenSSL 3.5 or later |
+| `h2client` or `h2server` | nghttp2 1.59 or later and OpenSSL 3.0 or later |
+| `h3`, `h3client` or `h3server` | ngtcp2 1.12 or later with its OpenSSL crypto library, nghttp3 and OpenSSL 3.5 or later |
+| Root package (`backend()` or `serve()`) | Both sets of libraries, even when HTTP/3 is disabled |
 
-The root package imports both, so a program that calls `backend()` or
-`serve()` needs the HTTP/3 libraries even when it never asks for HTTP/3.
-A program that must build with HTTP/2 alone imports `h2client` and
-`h2server` instead.
+To build with HTTP/2 alone, import `gaato/mttp_ng/h2client` or
+`gaato/mttp_ng/h2server` directly.
 
 - openSUSE Tumbleweed: `libnghttp2-devel libopenssl-3-devel nghttp3-devel ngtcp2-devel libngtcp2_crypto_ossl-devel`
 - Debian 13: `libnghttp2-dev libssl-dev`, and for HTTP/3 from
@@ -93,7 +95,7 @@ responses arrive decoded (gzip, deflate, br, zstd), and an
 ///|
 pub async fn serve_ok(cert : String, key : String) -> Unit {
   @mttp_ng.serve(
-    _ => @mttp_core.Response::new(200, body=Bytes(b"ok")),
+    _ => @mttp.Response::new(200, body=Bytes(b"ok")),
     addr="0.0.0.0:8443",
     cert~,
     key~,
@@ -119,8 +121,8 @@ handler type, listener, admission bound and graceful stop, through
   runs, a handler over `handler_timeout_ms` 504, and `max_header_bytes`
   bounds every header block. `h2_limits` and `h3_settings` give the
   streams and windows of HTTP/2 and HTTP/3.
-- A request carries `@mttp_core.protocol` (`http/1.1`, `h2` or `h3`),
-  `connection_scheme` and `remote_addr`.
+- A request carries `@mttp.protocol` (`http/1.1`, `h2` or `h3`),
+  `@mttp.connection_scheme` and `@mttp.remote_addr`.
 
 Cancelling `serve()` stops it. Connections of every protocol get
 `limits.drain_ms` to finish what is in flight, and HTTP/2 and HTTP/3
@@ -157,6 +159,18 @@ HTTP/3's only; HTTP/2 over TLS sends none.
   origin behind a proxy gets HTTP/2 through the proxy's tunnel.
 - The HTTP/3 server has no limit of connections per client address, as
   gaato/mttp's TCP listener has none; `max_connections` bounds them all.
+
+## Known HTTP/3 limitations
+
+HTTP/3 is opt-in. Use `backend()` and `serve()` with their default
+protocol settings to keep traffic on HTTP/2 and HTTP/1.1.
+
+- In HTTP/3 loopback tests, Debian 13's curl 8.14.1 sometimes completed
+  the QUIC handshake but stalled before the server saw request headers.
+  The same test passed with curl 8.23.0 from trixie-backports.
+- In one test under AddressSanitizer, the response to a 500,000-byte
+  HTTP/3 PUT lacked the test server's `x-received` header. Focused reruns
+  passed. The cause is unknown.
 
 ## License
 

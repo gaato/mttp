@@ -6,7 +6,7 @@
 
 name = "gaato/mttp_ng"
 
-version = "0.0.1"
+version = "0.1.0"
 
 license = "Apache-2.0"
 

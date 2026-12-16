@@ -18,5 +18,5 @@ preferred_target = "native"
 supported_targets = "native"
 
 import {
-  "gaato/mttp_ng@0.0.1",
+  "gaato/mttp_ng@0.1.0",
 }
