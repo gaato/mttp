@@ -264,6 +264,71 @@ test "a parked connection the server wrote to or that failed is not reused" {
 }
 
 ///|
+/// The idle read has already found EOF, but the timer cancels its waiter
+/// before it can return the result. The read half is closed even though
+/// this connection would still accept a write.
+priv struct IdleEof {
+  inner : @sim.ScriptedConn
+  mut parked : Bool
+  mut observed : Bool
+}
+
+///|
+impl @rt.Conn for IdleEof with fn read(self, max_len~) {
+  if self.observed {
+    return None
+  }
+  defer (if self.parked { self.observed = true })
+  self.inner.read(max_len~)
+}
+
+///|
+impl @rt.Conn for IdleEof with fn has_read_result(self) {
+  self.observed
+}
+
+///|
+impl @rt.Conn for IdleEof with fn write(self, bytes) {
+  self.inner.write(bytes)
+}
+
+///|
+impl @rt.Conn for IdleEof with fn close(self) {
+  self.inner.close()
+}
+
+///|
+test "a timed-out idle probe discards a committed EOF before writing a POST" {
+  let h = Harness::new()
+  let inner = @sim.ScriptedConn::new([
+    Chunk(ok("old")),
+    Wait(h.coordination.signal()),
+  ])
+  let idle = IdleEof::{ inner, parked: false, observed: false, }
+  h.dialer.queue.push(Hand(idle))
+  h.closes.push(() => inner.closes())
+  let fresh = h.scripted([Chunk(ok("new"))])
+  h.run(() => {
+    let url = "http://example.test/"
+    assert_eq(fetch(h.client, @mttp_core.Request::get(url)), "old")
+    idle.parked = true
+    h.driver.sleep(1000)
+    let start = h.driver.now()
+    let post = @mttp_core.Request::post(url).body_bytes(b"x")
+    let response = h.client.send(post, exchange())
+    assert_eq(h.driver.now() - start, 2L)
+    assert_true(idle.observed)
+    assert_eq(inner.written().length(), 1)
+    assert_eq(inner.closes(), 1)
+    assert_eq(response.attributes.get(@h1client.stale_resend), None)
+    assert_eq(body_of(response), b"new")
+    assert_eq(fresh.written().length(), 1)
+    h.finish()
+  })
+  assert_eq(h.dialer.dialed.length(), 2, msg="exactly one fresh connection")
+}
+
+///|
 /// The probe suspends while the connection is out of the pool: a send
 /// cancelled there must still close it, or neither the pool nor
 /// `Client::close` would ever reach it again.

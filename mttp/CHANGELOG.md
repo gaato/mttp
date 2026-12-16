@@ -27,6 +27,12 @@ never does.
   Peers are read from accepted connections. Applications on 0.10.22 can
   keep `gaato/mttp@0.5.2`.
 
+### Fixed
+
+- The socket adapters now report buffered bytes, EOF and incomplete TLS
+  closes to the HTTP/1.1 pool after a cancelled read. An idle check that
+  recorded the peer's close can no longer lose it to the timer.
+
 ## [0.5.2] - 2026-11-21
 
 ### Changed

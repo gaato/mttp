@@ -83,9 +83,13 @@ let probe_ms : Int32 = 2
 /// among the failures. On a healthy connection there is nothing to read and
 /// the read is cancelled.
 async fn Wire::peer_gone(self : Wire, timer : &@rt.Timer) -> Bool noraise {
-  timer.within(probe_ms, () => {
+  let finished = timer.within(probe_ms, () => {
     let _ = self.conn.read(max_len=1) catch { _ => None }
   })
+  // The deadline can cancel the reader after it recorded EOF or buffered
+  // a byte, before the result reached this task. Writing even once to that
+  // connection could lose a POST that cannot be sent again.
+  finished || self.conn.has_read_result()
 }
 
 ///|

@@ -9,6 +9,17 @@ never does.
 
 ## [0.4.0] - 2026-12-16
 
+### Added
+
+- `rt.Conn::has_read_result()` reports a pending read result without I/O.
+  Existing adapters inherit a default of `false`.
+
+### Fixed
+
+- The HTTP/1.1 client now checks for a read result retained by the adapter
+  when an idle probe times out. It discards that connection before sending
+  a request, including a POST that cannot be replayed.
+
 ### Changed
 
 - Updated the immutable collections and opaque types for MoonBit 1.0.0-rc2.

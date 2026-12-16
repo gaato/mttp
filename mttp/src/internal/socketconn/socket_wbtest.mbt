@@ -109,29 +109,40 @@ impl @io.BinaryReaderImpl for ProbeIo with fn raw_read_impl(
 }
 
 ///|
-async test "cancelled read waiter retains bytes committed by its completed child" {
-  let cancel : Ref[(() -> Unit)?] = Ref(None)
-  let io = probe(bytes=b"abcdef", yield_before_read=true, after_read=() => {
-    cancel.val.unwrap()()
-  })
-  let conn : &@rt.Conn = wrap(io, Ref(0))
-  defer conn.close()
-  @async.with_task_group(group => {
-    let task = group.spawn(allow_failure=true, () => {
-      ignore(conn.read(max_len=3))
-      fail("cancelled read returned")
+async test "cancelled read waiter retains committed bytes and EOF" {
+  for bytes in [b"abcdef", b""] {
+    let cancel : Ref[(() -> Unit)?] = Ref(None)
+    let io = probe(bytes~, yield_before_read=true, after_read=() => {
+      cancel.val.unwrap()()
     })
-    cancel.val = Some(() => task.cancel())
-    task.wait() catch {
-      @async.WaitedTaskAlreadyCancelled => ()
-      error => raise error
+    let conn : &@rt.Conn = wrap(io, Ref(0))
+    defer conn.close()
+    @async.with_task_group(group => {
+      let task = group.spawn(allow_failure=true, () => {
+        ignore(conn.read(max_len=3))
+        fail("cancelled read returned")
+      })
+      cancel.val = Some(() => task.cancel())
+      task.wait() catch {
+        @async.WaitedTaskAlreadyCancelled => ()
+        error => raise error
+      }
+    })
+    assert_true(conn.has_read_result())
+    if bytes.is_empty() {
+      assert_eq(conn.read(max_len=1), None)
+      assert_eq(io.limits, [3])
+      conn.write(b"x")
+      assert_eq(io.writes, [b"x"])
+      continue
     }
-  })
-  assert_eq(io.offset, 3)
-  assert_eq(conn.read(max_len=1), Some(b"a"))
-  assert_eq(conn.read(max_len=1), Some(b"b"))
-  assert_eq(conn.read(max_len=1), Some(b"c"))
-  assert_eq(conn.read(max_len=3), Some(b"def"))
+    assert_eq(io.offset, 3)
+    assert_eq(conn.read(max_len=1), Some(b"a"))
+    assert_eq(conn.read(max_len=1), Some(b"b"))
+    assert_eq(conn.read(max_len=1), Some(b"c"))
+    assert_false(conn.has_read_result())
+    assert_eq(conn.read(max_len=3), Some(b"def"))
+  }
 }
 
 ///|
@@ -213,7 +224,9 @@ async test "socket read and write bounds EOF halves and close errors" {
   }
   assert_eq(conn.read(max_len=2147483647).map(Bytes::length), Some(4096))
   assert_eq(conn.read(max_len=1).map(Bytes::length), Some(1))
+  assert_false(conn.has_read_result())
   assert_eq(conn.read(max_len=100), None)
+  assert_true(conn.has_read_result())
   assert_eq(conn.read(max_len=100), None)
   assert_eq(io.limits, [4096, 1, 100])
   conn.write(Bytes::make(131073, b'y'))
