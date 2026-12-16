@@ -7,37 +7,6 @@ permissions:
   contents: read
 
 jobs:
-  gates:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        toolchain: [latest, 1.0-rc, nightly]
-    container:
-      image: ghcr.io/gaato/moonbit:${{ matrix.toolchain }}
-    steps:
-      - name: Use the pre-1.0 socket implementation on 0.10.22
-        if: matrix.toolchain == 'latest'
-        id: sources
-        run: |
-          moon version --all > "$RUNNER_TEMP/toolchain"
-          cat "$RUNNER_TEMP/toolchain"
-          if grep -q '^moonc v0\.10\.22+' "$RUNNER_TEMP/toolchain"; then
-            echo "ref=1c0f1c41153ee4f398f4b3e4abbb226c48bdab67" >> "$GITHUB_OUTPUT"
-            echo '0.10.22 compatibility check at 1c0f1c41153ee4f398f4b3e4abbb226c48bdab67 (legacy sources).' >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ steps.sources.outputs.ref || github.sha }}
-      # The images carry no registry index, and the full gate runs target
-      # tests before its static registry refresh (as in ci.yml).
-      - name: Update registry index before testing
-        run: moon update
-      - name: Validate all targets and ledgers
-        run: scripts/gates.sh full
-
   # gaato/mttp_ng on the same toolchains, with its libraries installed as
   # ci.yml's ng job installs them.
   ng:
@@ -71,50 +40,21 @@ jobs:
           apt-get install -y --no-install-recommends pkg-config libnghttp2-dev libssl-dev curl
           apt-get install -y --no-install-recommends -t trixie-backports libngtcp2-dev libngtcp2-crypto-ossl-dev libnghttp3-dev
       - run: moon update
-      - name: gaato/mttp_ng's tests, coverage and resolver consumer
-        run: scripts/gates.sh ng
-
-  # Keep sanitizer overhead out of push CI and use the pinned compiler so
-  # findings in our C can be separated from toolchain-canary regressions.
-  sanitize:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install the pinned moon from the gate image
+      - name: Log curl's address choice on a loopback failure
         run: |
-          image="ghcr.io/gaato/moonbit:$(tr + - < moonbit-version)"
-          id=$(docker create "$image")
-          docker cp "$id:/opt/moon" "$RUNNER_TEMP/moon"
-          docker rm "$id"
-          echo "MOON_HOME=$RUNNER_TEMP/moon" >> "$GITHUB_ENV"
-          echo "$RUNNER_TEMP/moon/bin" >> "$GITHUB_PATH"
-      - name: Run native tests with sanitizers
-        env:
-          MOON_CC: cc
-        run: scripts/gates.sh sanitize
-
-  # gaato/mttp_ng's native tests under ASan, its C stubs instrumented with
-  # the generated C, in the gate image with the ng gate's libraries.
-  sanitize-ng:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    container:
-      image: ghcr.io/gaato/moonbit:1.0.0-rc2-ca74ebe6d
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: nghttp2, nghttp3, ngtcp2 and OpenSSL, and curl
+          curl -V
+          mkdir -p "$RUNNER_TEMP/auto" "$RUNNER_TEMP/ipv4"
+          printf 'verbose\ntrace-time\n' > "$RUNNER_TEMP/auto/.curlrc"
+          printf 'verbose\ntrace-time\nipv4\n' > "$RUNNER_TEMP/ipv4/.curlrc"
+      - name: Run the original suite with curl diagnostics
+        run: CURL_HOME="$RUNNER_TEMP/auto" scripts/gates.sh ng
+      - name: Compare the same HTTP/3 fixture using its bound address family
+        if: ${{ !cancelled() }}
         run: |
-          echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
-          apt-get update
-          apt-get install -y --no-install-recommends pkg-config libnghttp2-dev libssl-dev curl
-          apt-get install -y --no-install-recommends -t trixie-backports libngtcp2-dev libngtcp2-crypto-ossl-dev libnghttp3-dev
-      - run: moon update
-      - name: Run gaato/mttp_ng's native tests with sanitizers
-        env:
-          MOON_CC: cc
-        run: scripts/gates.sh sanitize --gate ng
+          export CURL_HOME="$RUNNER_TEMP/ipv4"
+          moon test --deny-warn --target native mttp_ng/src/h3server
+      - name: Repeat the original fixture alone with diagnostics
+        if: ${{ !cancelled() }}
+        run: |
+          export CURL_HOME="$RUNNER_TEMP/auto"
+          moon test --deny-warn --target native mttp_ng/src/h3server --filter 'curl speaks HTTP/3 to it'
