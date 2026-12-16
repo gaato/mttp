@@ -7,9 +7,14 @@ never does.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-16
+
+First native release, tested on MoonBit 1.0 RC2 with `gaato/mttp@0.6.0`
+and `gaato/mttp_core@0.4.0`. HTTP/3 is opt-in on both client and server.
+
 ### Added
 
-- `backend(trust?, config?, max_connection_age_ms?, http3?)`: gaato/mttp's
+- `backend(trust?, config?, max_connection_age_ms?, http3?, early_data?)`: gaato/mttp's
   network with HTTP/2 by ALPN on `https` origins, HTTP/1.1 where the server
   or the request needs it, and with `http3=true` HTTP/3 first, falling back
   to TCP for origins without it. Under `@codings.Decompress`, as
@@ -56,3 +61,12 @@ never does.
 - `build.js`, run under Node when a program that imports the module
   builds, finds the libraries with pkg-config and puts them on that
   program's link line.
+
+### Known HTTP/3 limitations
+
+- In HTTP/3 loopback tests, Debian 13's curl 8.14.1 sometimes completed
+  the QUIC handshake but stalled before the server saw request headers.
+  The same test passed with curl 8.23.0 from trixie-backports.
+- In one test under AddressSanitizer, the response to a 500,000-byte
+  HTTP/3 PUT lacked the test server's `x-received` header. Focused reruns
+  passed. The cause is unknown.
