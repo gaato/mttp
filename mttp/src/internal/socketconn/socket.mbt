@@ -15,6 +15,9 @@ priv struct SocketConn[R, W] {
   mut read_size : Int32
   mut cancel_read : (() -> Unit)?
   mut cancel_write : (() -> Unit)?
+  /// A cancelled TLS read may leave input on the connection below before
+  /// the session gets to interpret it, including a peer's close_notify.
+  lower : &@rt.Conn?
   /// For a TLS session, how many writes it has started on the connection
   /// beneath, which every byte it sends goes through, that may have sent
   /// bytes; `None` over TCP.
@@ -97,6 +100,17 @@ impl[R : @io.BinaryReader, W : @io.BinaryWriter] @rt.Conn for SocketConn[R, W] w
   } else {
     Some(self.take_pending(max_len))
   }
+}
+
+///|
+impl[R : @io.BinaryReader, W : @io.BinaryWriter] @rt.Conn for SocketConn[R, W] with fn has_read_result(
+  self,
+) {
+  self.closed ||
+  self.eof ||
+  self.incomplete ||
+  !self.pending.is_empty() ||
+  (self.lower is Some(inner) && inner.has_read_result())
 }
 
 ///|
@@ -296,6 +310,7 @@ pub fn from_tcp(tcp : @socket.Tcp) -> &@rt.Conn {
     read_size: 4096,
     cancel_read: None,
     cancel_write: None,
+    lower: None,
     lower_sends: None,
     lower_failure: None,
   }
@@ -331,6 +346,7 @@ pub fn from_tls(
     read_size: 4096,
     cancel_read: None,
     cancel_write: None,
+    lower: Some(inner),
     lower_sends,
     lower_failure,
   }

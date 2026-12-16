@@ -32,6 +32,7 @@ pub(open) trait Clock {
 
 pub(open) trait Conn {
   async fn read(Self, max_len~ : Int32) -> Bytes? raise @mttp_core.TransportError
+  fn has_read_result(Self) -> Bool = _
   async fn write(Self, Bytes) -> Unit raise @mttp_core.TransportError
   fn close(Self) -> Unit
 }

@@ -20,6 +20,13 @@ pub(open) trait Conn {
   /// every later read raises it again until `close`. A caller whose message
   /// framing delimits the message treats it as EOF (RFC 9112, section 9.8).
   async fn read(Self, max_len~ : Int32) -> Bytes? raise @mttp_core.TransportError
+  /// Whether the connection already holds a read result (bytes, EOF, or a
+  /// permanent read error). A read cancelled at its deadline may still have
+  /// committed that result. Inspecting it neither consumes it nor performs
+  /// I/O. A layered adapter can also report input held by the connection
+  /// beneath it, even if that input may be a control message. The default
+  /// `false` means no result is known.
+  fn has_read_result(Self) -> Bool = _
   /// Writes all of `bytes`, or raises. A write after `close` raises.
   /// Raising `Closed` promises that none of `bytes` was sent: the
   /// connection was already closed, by this end or by the peer (a TLS
@@ -28,6 +35,11 @@ pub(open) trait Conn {
   async fn write(Self, Bytes) -> Unit raise @mttp_core.TransportError
   /// Closes both halves and wakes pending operations. Idempotent.
   fn close(Self) -> Unit
+}
+
+///|
+impl Conn with fn has_read_result(_) {
+  false
 }
 
 ///|
