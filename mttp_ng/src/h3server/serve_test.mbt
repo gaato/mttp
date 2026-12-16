@@ -12,7 +12,10 @@ async fn testdata(name : String) -> String {
 }
 
 ///|
-async fn answer(request : @mttp_core.Request) -> @mttp_core.Response noraise {
+async fn answer(
+  request : @mttp_core.Request,
+  started : Ref[Bool],
+) -> @mttp_core.Response noraise {
   let url = @mttp_core.Url::parse(request.url) catch {
     _ => return @mttp_core.Response::new(400)
   }
@@ -121,18 +124,18 @@ async fn answer(request : @mttp_core.Request) -> @mttp_core.Response noraise {
       @mttp_core.Response::new(200, body=Bytes(b"slow"))
     }
     "/drained" => {
-      drained_started.val += 1
+      started.val = true
       @async.sleep(300)
       @mttp_core.Response::new(200, body=Bytes(b"drained"))
     }
     "/hang" => {
-      drained_started.val += 1
+      started.val = true
       @async.sleep(1000000)
       @mttp_core.Response::new(200)
     }
     "/protected" => {
       // A handler that finishes its work even when its stream is reset.
-      drained_started.val += 1
+      started.val = true
       @async.protect_from_cancel(() => @async.sleep(500)) catch {
         _ => ()
       }
@@ -152,10 +155,6 @@ async fn answer(request : @mttp_core.Request) -> @mttp_core.Response noraise {
     _ => @mttp_core.Response::new(404)
   }
 }
-
-///|
-/// How many `/drained` and `/hang` handlers started.
-let drained_started : Ref[Int32] = Ref(0)
 
 ///|
 /// `left` pieces of `size` bytes.
@@ -202,6 +201,7 @@ impl @mttp_core.BodyStream for Stuck with fn close(_) {
 ///|
 async fn with_server(
   run : async (Int32) -> Unit,
+  started~ : Ref[Bool] = Ref(false),
   limits~ : @h1server.ServerLimits = @h1server.ServerLimits::default(),
   settings~ : @h3.H3Settings = @h3.H3Settings::default(),
   early_data~ : Bool = false,
@@ -218,7 +218,8 @@ async fn with_server(
       let port : Ref[Int32?] = Ref(None)
       let listening = @cond_var.Cond()
       group.spawn_bg(() => {
-        @h3server.serve(answer, addr~, quic~, limits~, settings~, on_error~, on_listen=addr => {
+        let handler : @mttp_core.Handler = request => answer(request, started)
+        @h3server.serve(handler, addr~, quic~, limits~, settings~, on_error~, on_listen=addr => {
           port.val = Some(
             @string.parse_int(addr[addr.rev_find(":").unwrap() + 1:]) catch {
               _ => 0
@@ -738,6 +739,7 @@ async test "a GOAWAY that leaves a request unprocessed refuses it at once" {
 /// milliseconds from the stop to the end.
 async fn with_stopped_server(
   run : async (Int32, () -> Unit) -> Unit,
+  started~ : Ref[Bool] = Ref(false),
   limits~ : @h1server.ServerLimits = @h1server.ServerLimits::default(),
   trace~ : Array[String] = [],
 ) -> Int64 {
@@ -760,7 +762,7 @@ async fn with_stopped_server(
           request => {
             trace.push("handler started at \{@async.now()}")
             defer trace.push("handler ended at \{@async.now()}")
-            answer(request)
+            answer(request, started)
           },
           addr="127.0.0.1:0",
           quic~,
@@ -794,19 +796,22 @@ async fn with_stopped_server(
 }
 
 ///|
-/// Waits until a `/drained` or `/hang` handler started after `started`.
-async fn handler_started(started : Int32) -> Unit {
-  while drained_started.val == started {
+/// Async tests share a process. Only this server's handler may wake its
+/// client, or a concurrent request could trigger stop before the handshake.
+async fn wait_for_handler(started : Ref[Bool]) -> Unit {
+  while !started.val {
     @async.sleep(10)
   }
 }
 
 ///|
 async test "a stop lets a request in flight finish over HTTP/3, and takes no new one" {
+  let started = Ref(false)
   let outcome : Ref[String?] = Ref(None)
   let refused : Ref[Bool] = Ref(false)
   ignore(
     with_stopped_server(
+      started~,
       limits={ ..@h1server.ServerLimits::default(), drain_ms: 10000, },
       (port, stop) => {
         let b = client()
@@ -819,7 +824,7 @@ async test "a stop lets a request in flight finish over HTTP/3, and takes no new
             )
             outcome.val = Some(text(response))
           })
-          handler_started(drained_started.val)
+          wait_for_handler(started)
           stop()
           // A new client is not taken while the server stops.
           let late = client()
@@ -873,13 +878,14 @@ async test "a stop ends a close_on_shutdown stream over HTTP/3" {
 async test "a stop cuts what is still running when drain_ms is out over HTTP/3" {
   let failed : Ref[Bool] = Ref(false)
   let trace = []
+  let started = Ref(false)
   let took = with_stopped_server(
+    started~,
     limits={ ..@h1server.ServerLimits::default(), drain_ms: 300, },
     trace~,
     (port, stop) => {
       let b = client()
       defer b.close()
-      let before = drained_started.val
       @async.with_task_group(group => {
         group.spawn_bg(() => {
           (b.send(
@@ -893,7 +899,7 @@ async test "a stop cuts what is still running when drain_ms is out over HTTP/3" 
             }
           }
         })
-        handler_started(before)
+        wait_for_handler(started)
         stop()
       })
     },
@@ -1075,7 +1081,9 @@ async test "Expect: 100-continue gets a 100 before the body is sent, over HTTP/3
 /// gave the first stream's credit back, while its handler still runs, is
 /// refused with H3_REQUEST_REJECTED (CVE-2023-44487).
 async test "a reset stream's handler counts against the cap until it ends, over HTTP/3" {
-  with_server(settings={ ..@h3.H3Settings::default(), max_streams_bidi: 1, }, port => {
+  let started = Ref(false)
+  let settings = { ..@h3.H3Settings::default(), max_streams_bidi: 1, }
+  with_server(started~, settings~, port => {
     let server = @socket.Addr::parse("127.0.0.1:\{port}")
     let udp = @socket.UdpClient(server)
     defer udp.close()
@@ -1118,9 +1126,8 @@ async test "a reset stream's handler counts against the cap until it ends, over 
         (":path", path),
       ]
     }
-    let started = drained_started.val
     let first = conn.submit_request(get("/protected"), body=false)
-    drive(() => drained_started.val != started)
+    drive(() => started.val)
     conn.reset(first, @h3.H3_REQUEST_CANCELLED)
     // The second stream opens once the server gave the first's credit
     // back, while the first's handler still runs.
