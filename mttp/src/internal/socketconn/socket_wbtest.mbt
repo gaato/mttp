@@ -117,6 +117,10 @@ async test "cancelled read waiter retains committed bytes and EOF" {
     })
     let conn : &@rt.Conn = wrap(io, Ref(0))
     defer conn.close()
+    // A TLS reader may be cancelled before it takes the retained input.
+    let outer : &@rt.Conn = wrap(probe(), Ref(0), lower=conn)
+    defer outer.close()
+    assert_false(outer.has_read_result())
     @async.with_task_group(group => {
       let task = group.spawn(allow_failure=true, () => {
         ignore(conn.read(max_len=3))
@@ -129,6 +133,7 @@ async test "cancelled read waiter retains committed bytes and EOF" {
       }
     })
     assert_true(conn.has_read_result())
+    assert_true(outer.has_read_result())
     if bytes.is_empty() {
       assert_eq(conn.read(max_len=1), None)
       assert_eq(io.limits, [3])
@@ -141,6 +146,7 @@ async test "cancelled read waiter retains committed bytes and EOF" {
     assert_eq(conn.read(max_len=1), Some(b"b"))
     assert_eq(conn.read(max_len=1), Some(b"c"))
     assert_false(conn.has_read_result())
+    assert_false(outer.has_read_result())
     assert_eq(conn.read(max_len=3), Some(b"def"))
   }
 }
@@ -189,6 +195,7 @@ impl @io.BinaryWriter for ProbeIo
 fn wrap(
   io : ProbeIo,
   closes : Ref[Int32],
+  lower? : &@rt.Conn,
   lower_sends? : () -> Int64,
   lower_failure? : () -> @mttp_core.TransportError?,
 ) -> SocketConn[ProbeIo, ProbeIo] {
@@ -204,6 +211,7 @@ fn wrap(
     read_size: 4096,
     cancel_read: None,
     cancel_write: None,
+    lower,
     lower_sends,
     lower_failure,
   }

@@ -335,6 +335,12 @@ impl @rt.Conn for SlowWrites with fn read(self, max_len~) {
 
 ///|
 #cfg(all(not(target="wasm"), not(platform="windows")))
+impl @rt.Conn for SlowWrites with fn has_read_result(self) {
+  self.inner.has_read_result()
+}
+
+///|
+#cfg(all(not(target="wasm"), not(platform="windows")))
 impl @rt.Conn for SlowWrites with fn write(self, bytes) {
   if self.delay_ms.val > 0 {
     @async.sleep(self.delay_ms.val)
@@ -380,7 +386,9 @@ impl @rt.Dialer for SlowDialer with fn start_tls(self, conn, host~) {
 /// deadline cancels the read before it returns EOF. The check passed, and
 /// the session, now shut down, refused the POST before sending any of it:
 /// that was reported as sent, so the POST failed although the server never
-/// saw it. Now the refusal sends the POST on a new connection.
+/// saw it. Now a refusal sends the POST on a new connection. If instead
+/// cancellation reached the reader below TLS just as it saved the alert,
+/// the idle check must discard the connection before the first write.
 ///
 /// OpenSSL only: core/async's TLS on wasm first flushes what the cut-off
 /// read left unsent, so the session's refusal cannot be told from a write
@@ -452,10 +460,9 @@ async test "socket TLS POST after the server's close_notify uses a new connectio
       @async.sleep(150)
       delay_ms.val = 20
       let post = @mttp_core.Request::post(url).body_bytes(b"x")
-      assert_eq(
-        body(client.send(post, @mttp_core.SendOptions::default())),
-        b"ok",
-      )
+      let response = client.send(post, @mttp_core.SendOptions::default())
+      assert_eq(response.attributes.get(@h1client.stale_resend), None)
+      assert_eq(body(response), b"ok")
       assert_eq(requests, [(0, "get / http/1.1"), (1, "post / http/1.1")])
       group.return_immediately()
     })

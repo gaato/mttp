@@ -111,6 +111,9 @@ or a permanent read error the adapter retained. It consumes nothing and
 performs no I/O. With the default `false` the adapter provides no such
 information. The HTTP/1.1 idle check discards a connection with a known
 read result before writing a new request, even when the timer won the race.
+The TLS adapter also checks the connection beneath it. Retained input
+there can be a close alert or other TLS traffic. The idle check gives up
+reuse in either case without trying to interpret the bytes.
 
 `rt.Conn` has no write-half shutdown, because core/async offers none for
 sockets or TLS. `@sim.SimConn::shutdown_write` exists only to test how peers

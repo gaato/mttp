@@ -82,6 +82,7 @@ fn unclean_conn(
     read_size: 4096,
     cancel_read: None,
     cancel_write: None,
+    lower: None,
     lower_sends: if tls {
       Some(() => 0L)
     } else {
