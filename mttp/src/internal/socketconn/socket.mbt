@@ -100,6 +100,13 @@ impl[R : @io.BinaryReader, W : @io.BinaryWriter] @rt.Conn for SocketConn[R, W] w
 }
 
 ///|
+impl[R : @io.BinaryReader, W : @io.BinaryWriter] @rt.Conn for SocketConn[R, W] with fn has_read_result(
+  self,
+) {
+  self.closed || self.eof || self.incomplete || !self.pending.is_empty()
+}
+
+///|
 /// The failure of a read. A TLS session whose peer closed the connection
 /// beneath without close_notify is `IncompleteClose`, which `rt.Conn`
 /// reserves for that end: the bytes before it may be the whole message

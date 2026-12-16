@@ -169,6 +169,7 @@ async test "a TLS session closed without close_notify reads as IncompleteClose" 
       _ => fail("the read after an unclean close succeeded")
     }
   }
+  assert_true(conn.has_read_result())
   // The second read did not go back to the session.
   assert_eq(io.reads, 1)
   conn.close()

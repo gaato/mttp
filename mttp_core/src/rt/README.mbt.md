@@ -2,8 +2,8 @@
 
 The ports through which the connection engines and the client reach a runtime.
 
-Each port is a trait; this package implements none of them, so code written
-against it imports no event loop and builds on every target.
+Each port is a trait. Code written against these ports imports no event loop
+and builds on every target.
 
 | Port | What it provides |
 |---|---|
@@ -15,6 +15,11 @@ against it imports no event loop and builds on every target.
 | `Dialer` | Opening connections and upgrading them to TLS |
 | `Signal` | A sticky one-shot notification |
 | `Coordination` | Structured concurrency: a primary task and its monitor |
+
+`Conn::has_read_result()` lets an adapter report bytes, EOF or a permanent
+read error it retained when a read was cancelled. The idle HTTP/1.1 check
+uses it after the timer expires. Adapters that cannot inspect this state
+without performing I/O can keep the default (`false`).
 
 `default_random` returns a sample in [0, 1) for jitter and boundaries; it is
 not for secrets.

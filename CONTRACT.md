@@ -106,6 +106,12 @@ send a request on another connection when a reused one refuses its first
 write. Cancellation finishes an operation's cleanup before another operation
 in that direction begins.
 
+After a timed read unwinds, `Conn::has_read_result()` can report bytes, EOF
+or a permanent read error the adapter retained. It consumes nothing and
+performs no I/O. With the default `false` the adapter provides no such
+information. The HTTP/1.1 idle check discards a connection with a known
+read result before writing a new request, even when the timer won the race.
+
 `rt.Conn` has no write-half shutdown, because core/async offers none for
 sockets or TLS. `@sim.SimConn::shutdown_write` exists only to test how peers
 react to a half-closed stream.

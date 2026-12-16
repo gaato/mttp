@@ -105,9 +105,12 @@ on the connection to the proxy.
   same origin and User-Agent. A connection parked for 100 ms or more is
   checked first, waiting at most 2 ms on the Timer: if the server closed it
   or sent anything on it, it is closed and the request goes out on another,
-  whatever its method. So does a request whose first write the reused
-  connection refuses with nothing sent (it raised `Closed`, as a TLS session
-  the server shut down does when the check missed the close). A request on
+  whatever its method. If the timer expires, the check also consults
+  `Conn::has_read_result()` after the read unwinds. This catches a close or
+  unsolicited bytes the adapter recorded before cancellation arrived.
+  If a reused connection refuses the first write with `Closed`, it sent
+  nothing. The client then sends the request on a fresh connection. This
+  can happen when a TLS peer shuts down after the check. A request on
   a reused connection that still fails before any response byte arrived is
   resent once on a fresh connection, if its body is replayable and it is
   idempotent (`@mttp_core.is_idempotent`); such a response carries the
