@@ -37,24 +37,37 @@ jobs:
         run: |
           echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
           apt-get update
-          apt-get install -y --no-install-recommends pkg-config libnghttp2-dev libssl-dev curl
-          apt-get install -y --no-install-recommends -t trixie-backports libngtcp2-dev libngtcp2-crypto-ossl-dev libnghttp3-dev
+          apt-get install -y --no-install-recommends pkg-config libnghttp2-dev libssl-dev
+          # With trixie's curl 8.14.1 the HTTP/3 fixture sometimes never
+          # sees request headers after the handshake. Use the backported client.
+          apt-get install -y --no-install-recommends -t trixie-backports libngtcp2-dev libngtcp2-crypto-ossl-dev libnghttp3-dev curl
+          curl --version
       - run: moon update
-      - name: Log curl's address choice on a loopback failure
+      - name: gaato/mttp_ng's tests, coverage and resolver consumer
+        run: scripts/gates.sh ng
+
+  # gaato/mttp_ng's native tests under ASan, its C stubs instrumented with
+  # the generated C, in the gate image with the ng gate's libraries.
+  sanitize-ng:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/gaato/moonbit:1.0.0-rc2-ca74ebe6d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: nghttp2, nghttp3, ngtcp2 and OpenSSL, and curl
         run: |
-          curl -V
-          mkdir -p "$RUNNER_TEMP/auto" "$RUNNER_TEMP/ipv4"
-          printf 'verbose\ntrace-time\n' > "$RUNNER_TEMP/auto/.curlrc"
-          printf 'verbose\ntrace-time\nipv4\n' > "$RUNNER_TEMP/ipv4/.curlrc"
-      - name: Run the original suite with curl diagnostics
-        run: CURL_HOME="$RUNNER_TEMP/auto" scripts/gates.sh ng
-      - name: Compare the same HTTP/3 fixture using its bound address family
-        if: ${{ !cancelled() }}
-        run: |
-          export CURL_HOME="$RUNNER_TEMP/ipv4"
-          moon test --deny-warn --target native mttp_ng/src/h3server
-      - name: Repeat the original fixture alone with diagnostics
-        if: ${{ !cancelled() }}
-        run: |
-          export CURL_HOME="$RUNNER_TEMP/auto"
-          moon test --deny-warn --target native mttp_ng/src/h3server --filter 'curl speaks HTTP/3 to it'
+          echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
+          apt-get update
+          apt-get install -y --no-install-recommends pkg-config libnghttp2-dev libssl-dev
+          # With trixie's curl 8.14.1 the HTTP/3 fixture sometimes never
+          # sees request headers after the handshake. Use the backported client.
+          apt-get install -y --no-install-recommends -t trixie-backports libngtcp2-dev libngtcp2-crypto-ossl-dev libnghttp3-dev curl
+          curl --version
+      - run: moon update
+      - name: Run gaato/mttp_ng's native tests with sanitizers
+        env:
+          MOON_CC: cc
+        run: scripts/gates.sh sanitize --gate ng
