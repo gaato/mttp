@@ -40,9 +40,7 @@ pub fn pair(&@rt.Coordination, chunk_bytes? : Int32) -> (SimConn, SimConn)
 // Errors
 
 // Types and methods
-pub struct FakeClock {
-  // private fields
-}
+type FakeClock
 pub fn FakeClock::advance(Self, Int32) -> Unit
 pub fn FakeClock::new(start_unix_ms? : Int64) -> Self
 pub fn FakeClock::now_unix_ms(Self) -> Int64
@@ -50,9 +48,7 @@ pub async fn FakeClock::sleep(Self, Int32) -> Unit noraise
 pub fn FakeClock::slept(Self) -> Array[Int32]
 pub impl @rt.Clock for FakeClock
 
-pub struct Feed {
-  // private fields
-}
+type Feed
 pub fn Feed::bytes(@driver.Driver, Array[Bytes]) -> Self
 pub fn Feed::cancellations(Self) -> Int32
 pub fn Feed::close(Self) -> Unit
@@ -79,9 +75,7 @@ pub(all) enum ReadStep {
   Wait(&@rt.Signal)
 }
 
-pub struct ScriptedConn {
-  // private fields
-}
+type ScriptedConn
 pub fn ScriptedConn::close(Self) -> Unit
 pub fn ScriptedConn::closes(Self) -> Int32
 pub fn ScriptedConn::new(Array[ReadStep], write_error? : @mttp_core.TransportError) -> Self
@@ -90,9 +84,7 @@ pub async fn ScriptedConn::write(Self, Bytes) -> Unit raise @mttp_core.Transport
 pub fn ScriptedConn::written(Self) -> Array[Bytes]
 pub impl @rt.Conn for ScriptedConn
 
-pub struct ScriptedDialer {
-  // private fields
-}
+type ScriptedDialer
 pub async fn ScriptedDialer::connect(Self, host~ : String, port~ : Int32) -> &@rt.Conn raise @mttp_core.TransportError
 pub fn ScriptedDialer::dialed(Self) -> Array[(String, Int32)]
 pub fn ScriptedDialer::new(Array[&@rt.Conn]) -> Self
@@ -100,17 +92,13 @@ pub async fn ScriptedDialer::start_tls(Self, &@rt.Conn, host~ : String) -> &@rt.
 pub fn ScriptedDialer::tls_hosts(Self) -> Array[String]
 pub impl @rt.Dialer for ScriptedDialer
 
-pub struct SimClock {
-  // private fields
-}
+type SimClock
 pub fn SimClock::new(@driver.Driver) -> Self
 pub fn SimClock::now_unix_ms(Self) -> Int64
 pub async fn SimClock::sleep(Self, Int32) -> Unit noraise
 pub impl @rt.Clock for SimClock
 
-pub struct SimConn {
-  // private fields
-}
+type SimConn
 pub fn SimConn::close(Self) -> Unit
 pub fn SimConn::closes(Self) -> Int32
 pub async fn SimConn::read(Self, max_len~ : Int32) -> Bytes? raise @mttp_core.TransportError
@@ -118,18 +106,14 @@ pub fn SimConn::shutdown_write(Self) -> Unit
 pub async fn SimConn::write(Self, Bytes) -> Unit raise @mttp_core.TransportError
 pub impl @rt.Conn for SimConn
 
-pub struct SimCoordination {
-  // private fields
-}
+type SimCoordination
 pub fn SimCoordination::new(@driver.Driver) -> Self
 pub async fn SimCoordination::protect(Self, work~ : async () -> Unit raise @mttp_core.TransportError) -> Unit raise @mttp_core.TransportError
 pub fn SimCoordination::signal(Self) -> &@rt.Signal
 pub async fn SimCoordination::supervise(Self, primary~ : async () -> Unit raise @mttp_core.TransportError, monitor~ : async () -> Unit raise @mttp_core.TransportError) -> Unit raise @mttp_core.TransportError
 pub impl @rt.Coordination for SimCoordination
 
-pub struct SimGate {
-  // private fields
-}
+type SimGate
 pub async fn SimGate::acquire(Self) -> Unit noraise
 pub fn SimGate::available(Self) -> Int32
 pub fn SimGate::new(@driver.Driver, permits? : Int32) -> Self
@@ -137,16 +121,12 @@ pub fn SimGate::release(Self) -> Unit
 pub fn SimGate::waiting(Self) -> Int32
 pub impl @rt.Gate for SimGate
 
-pub struct SimTimer {
-  // private fields
-}
+type SimTimer
 pub fn SimTimer::new(@driver.Driver) -> Self
 pub async fn SimTimer::within(Self, Int32, async () -> Unit noraise) -> Bool noraise
 pub impl @rt.Timer for SimTimer
 
-pub struct WebSocketStub {
-  // private fields
-}
+type WebSocketStub
 pub fn WebSocketStub::abort(Self) -> Unit
 pub async fn WebSocketStub::close(Self, @ws.CloseFrame) -> Unit noraise
 pub fn WebSocketStub::pair(&@rt.Coordination, subprotocol? : String) -> (&@ws.Session, &@ws.Session)

@@ -32,9 +32,7 @@ pub(all) suberror DriverError {
 pub fn DriverError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
-pub struct Driver {
-  // private fields
-}
+type Driver
 pub fn Driver::add_timer(Self, Int64, () -> Unit) -> TimerHandle
 pub fn Driver::advance(Self, Int32) -> Unit
 pub fn Driver::advance_to_next_timer(Self) -> Bool
@@ -78,16 +76,12 @@ pub fn Resume::equal(Self, Self) -> Bool
 pub fn Resume::not_equal(Self, Self) -> Bool
 pub fn Resume::to_repr(Self) -> @debug.Repr
 
-pub struct Schedule {
-  // private fields
-}
+type Schedule
 pub fn Schedule::choices(Self) -> Array[Int32]
 pub fn Schedule::replay(Array[Int32]) -> Self
 pub fn Schedule::seeded(Int32) -> Self
 
-pub struct Task {
-  // private fields
-}
+type Task
 pub fn Task::cancel(Self) -> Unit
 pub fn Task::is_cancel_requested(Self) -> Bool
 pub fn Task::is_cancelled(Self) -> Bool
@@ -97,14 +91,10 @@ pub fn Task::is_parked(Self) -> Bool
 pub fn Task::label(Self) -> String
 pub async fn Task::wait(Self) -> Bool
 
-pub struct TimerHandle {
-  // private fields
-}
+type TimerHandle
 pub fn TimerHandle::cancel(Self) -> Unit
 
-pub struct Waker {
-  // private fields
-}
+type Waker
 pub fn Waker::task(Self) -> Task
 pub fn Waker::wake(Self) -> Unit
 

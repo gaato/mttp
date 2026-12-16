@@ -2,9 +2,9 @@
 /// A clock whose sleeps move its time forward at once: a sequential
 /// accumulator, so overlapping sleeps add up. It records every requested
 /// duration. Code that sleeps concurrently uses `SimClock` instead.
-pub struct FakeClock {
-  priv mut now : Int64
-  priv delays : Array[Int32]
+struct FakeClock {
+  mut now : Int64
+  delays : Array[Int32]
 }
 
 ///|
@@ -58,8 +58,8 @@ pub extend FakeClock with @rt.Clock::{sleep, now_unix_ms}
 ///|
 /// A clock on a Driver's virtual time: concurrent sleeps overlap, so two
 /// tasks sleeping 20 and 30 ms end 30 ms later.
-pub struct SimClock {
-  priv driver : @driver.Driver
+struct SimClock {
+  driver : @driver.Driver
 }
 
 ///|
@@ -86,8 +86,8 @@ pub extend SimClock with @rt.Clock::{sleep, now_unix_ms}
 
 ///|
 /// A Timer on a Driver's virtual time and cancellation.
-pub struct SimTimer {
-  priv driver : @driver.Driver
+struct SimTimer {
+  driver : @driver.Driver
 }
 
 ///|

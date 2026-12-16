@@ -112,14 +112,14 @@ pub fn compress_request(
 /// compresses Bytes once up front instead. Buffered compression holds about
 /// twice the body plus codec state; streams use the existing 64 KiB encoder
 /// bound. No per-origin acceptance is remembered.
-pub struct CompressRequests {
-  priv inner : &@mttp_core.Backend
-  priv coding : Coding
-  priv min_bytes : Int32
-  priv content_types : Array[String]
-  priv streams : Bool
-  priv fallback_on_415 : Bool
-  priv mut closed : Bool
+struct CompressRequests {
+  inner : &@mttp_core.Backend
+  coding : Coding
+  min_bytes : Int32
+  content_types : Array[String]
+  streams : Bool
+  fallback_on_415 : Bool
+  mut closed : Bool
 }
 
 ///|

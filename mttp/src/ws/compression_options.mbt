@@ -1,9 +1,9 @@
 ///|
 /// Opt-in RFC 7692 compression. Both directions request no context takeover
 /// by default. JS hosts own compression; this option has no effect there.
-pub struct Compression {
-  priv server_no_context_takeover : Bool
-  priv client_no_context_takeover : Bool
+struct Compression {
+  server_no_context_takeover : Bool
+  client_no_context_takeover : Bool
 }
 
 ///|

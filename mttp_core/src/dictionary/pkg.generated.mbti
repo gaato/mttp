@@ -36,9 +36,7 @@ pub struct Dictionary {
 pub fn Dictionary::available_dictionary(Self) -> String
 pub fn Dictionary::dictionary_id(Self) -> String?
 
-pub struct DictionaryStore {
-  // private fields
-}
+type DictionaryStore
 pub fn DictionaryStore::clear(Self, partition? : String) -> Unit
 pub fn DictionaryStore::find(Self, BytesView, partition? : String) -> Dictionary?
 pub fn DictionaryStore::max_dictionary_bytes(Self) -> Int32

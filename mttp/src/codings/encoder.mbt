@@ -3,16 +3,16 @@
 /// Feed only after NeedInput, and end after the final NeedInput. Each input
 /// chunk is sync-flushed so a live event stream does not wait for later input.
 /// The caller owns and bounds input chunks; one chunk is retained at a time.
-pub struct ContentEncoder {
-  priv encoder : &@codec_bytes.Encode
-  priv mut input : BytesView
-  priv output : FixedArray[Byte]
-  priv mut waiting : Bool
-  priv mut ended : Bool
-  priv mut done : Bool
-  priv mut failure : @mttp_core.TransportError?
+struct ContentEncoder {
+  encoder : &@codec_bytes.Encode
+  mut input : BytesView
+  output : FixedArray[Byte]
+  mut waiting : Bool
+  mut ended : Bool
+  mut done : Bool
+  mut failure : @mttp_core.TransportError?
   // The dcb or dcz header, sent before the first compressed byte.
-  priv mut prefix : Bytes
+  mut prefix : Bytes
 }
 
 ///|

@@ -57,28 +57,28 @@ let max_entries : Int32 = 4096
 /// most 4096 entries; expired entries are swept, and a new live entry beyond
 /// that bound raises TransportError(TooLarge(4096)): Pool on acquisition,
 /// Unknown when recording a response, since that request was already sent.
-pub struct WindowLimiter {
-  priv clock : &@rt.Clock
-  priv parse : (@mttp_core.Headers, Int64) -> RateLimitState?
-  priv states : Map[String, RecordedState]
-  priv admissions : Map[Int64, Admissions]
-  priv mut sequence : Int64
-  priv mut states_sweep_at : Int32
-  priv mut states_swept_at_ms : Int64
-  priv gate : (() -> &@rt.Gate)?
-  priv gates : Map[String, BucketGate]
-  priv pace : (String) -> Pace
-  priv server_key : ((String, @mttp_core.Headers) -> String?)?
-  priv aliases : Map[String, Alias]
-  priv next_admit_at : Map[String, Int64]
-  priv scope : (Int32, @mttp_core.Headers) -> LimitScope
-  priv global : GlobalWindow?
-  priv default_retry_after_ms : Int32?
-  priv mut global_window_start : Int64?
-  priv mut global_count : Int32
-  priv mut global_blocked_until : Int64?
-  priv mut wall : Int64
-  priv mut elapsed : Int64
+struct WindowLimiter {
+  clock : &@rt.Clock
+  parse : (@mttp_core.Headers, Int64) -> RateLimitState?
+  states : Map[String, RecordedState]
+  admissions : Map[Int64, Admissions]
+  mut sequence : Int64
+  mut states_sweep_at : Int32
+  mut states_swept_at_ms : Int64
+  gate : (() -> &@rt.Gate)?
+  gates : Map[String, BucketGate]
+  pace : (String) -> Pace
+  server_key : ((String, @mttp_core.Headers) -> String?)?
+  aliases : Map[String, Alias]
+  next_admit_at : Map[String, Int64]
+  scope : (Int32, @mttp_core.Headers) -> LimitScope
+  global : GlobalWindow?
+  default_retry_after_ms : Int32?
+  mut global_window_start : Int64?
+  mut global_count : Int32
+  mut global_blocked_until : Int64?
+  mut wall : Int64
+  mut elapsed : Int64
 }
 
 ///|

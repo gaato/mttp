@@ -85,15 +85,11 @@ pub fn UrlError::to_string(Self) -> String
 pub impl Show for UrlError
 
 // Types and methods
-pub struct AttributeKey[T] {
-  // private fields
-}
+type AttributeKey[T]
 pub fn[T] AttributeKey::name(Self[T]) -> String
 pub fn[T] AttributeKey::new(String) -> Self[T]
 
-pub struct Attributes {
-  // private fields
-}
+type Attributes
 pub fn Attributes::empty() -> Self
 pub fn[T] Attributes::get(Self, AttributeKey[T]) -> T?
 pub fn[T] Attributes::put(Self, AttributeKey[T], T) -> Self
@@ -126,9 +122,7 @@ pub fn BodyTiming::not_equal(Self, Self) -> Bool
 pub fn BodyTiming::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub struct Headers {
-  // private fields
-}
+type Headers
 pub fn Headers::add(Self, String, String) -> Self
 pub fn Headers::contains(Self, String) -> Bool
 pub fn Headers::each(Self, (String, String) -> Unit raise?) -> Unit raise?
@@ -291,9 +285,7 @@ pub fn SendOptions::not_equal(Self, Self) -> Bool
 pub fn SendOptions::to_repr(Self) -> @debug.Repr
 pub fn SendOptions::validate(Self) -> Unit raise TransportError
 
-pub struct StreamBody {
-  // private fields
-}
+type StreamBody
 pub fn StreamBody::close(Self) -> Unit
 pub fn StreamBody::equal(Self, Self) -> Bool
 pub fn StreamBody::length(Self) -> Int64?
@@ -308,9 +300,7 @@ pub(all) struct Trusted(String)
 pub fn Trusted::write_uri(Self, UriBuilder) -> Unit
 pub impl UriPart for Trusted
 
-pub struct UriBuilder {
-  // private fields
-}
+type UriBuilder
 pub fn UriBuilder::new() -> Self
 pub fn UriBuilder::to_string(Self) -> String
 pub fn UriBuilder::write_encoded(Self, String) -> Unit

@@ -36,8 +36,8 @@ pub fn fixed_step(
 ///|
 /// Exact sliding window: at most `limit` admission timestamps per key.
 /// Owned by the decision; callers must not mutate its array.
-pub struct Sliding {
-  priv admitted : Array[Int64]
+struct Sliding {
+  admitted : Array[Int64]
 }
 
 ///|

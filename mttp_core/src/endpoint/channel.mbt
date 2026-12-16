@@ -70,8 +70,8 @@ fn[T] Channel::close_reader(self : Channel[T]) -> Unit {
 
 ///|
 /// The sending side of `EventStream::channel`.
-pub struct EventSender[T] {
-  priv channel : Channel[T]
+struct EventSender[T] {
+  channel : Channel[T]
 }
 
 ///|

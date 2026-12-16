@@ -29,12 +29,12 @@
 /// continues in FIFO order. `choices` returns the indices taken, so a failing
 /// seed's schedule can be replayed and shrunk. A Schedule is stateful: give
 /// each run a fresh one.
-pub struct Schedule {
-  priv mut state : UInt64
-  priv seeded : Bool
-  priv recorded : Array[Int32]
-  priv mut cursor : Int32
-  priv taken : Array[Int32]
+struct Schedule {
+  mut state : UInt64
+  seeded : Bool
+  recorded : Array[Int32]
+  mut cursor : Int32
+  taken : Array[Int32]
 }
 
 ///|

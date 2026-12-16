@@ -20,24 +20,24 @@
 /// (REFUSED_STREAM, or above its GOAWAY's last stream) fails with `Refused`,
 /// which `@mttp_core.is_unsent` counts, so the Client's retries may send it
 /// again whatever its method.
-pub struct H2Backend {
-  priv dialer : &@rt.Dialer
-  priv tls : @tls.ClientTls
-  priv clock : &@rt.Clock
-  priv timer : &@rt.Timer
-  priv coordination : &@rt.Coordination
-  priv config : @h1client.ClientConfig
-  priv settings : @h2.H2Settings
-  priv h2c : Bool
-  priv max_connection_age_ms : Int32?
-  priv origins : Map[String, Origin]
+struct H2Backend {
+  dialer : &@rt.Dialer
+  tls : @tls.ClientTls
+  clock : &@rt.Clock
+  timer : &@rt.Timer
+  coordination : &@rt.Coordination
+  config : @h1client.ClientConfig
+  settings : @h2.H2Settings
+  h2c : Bool
+  max_connection_age_ms : Int32?
+  origins : Map[String, Origin]
   /// Origins whose server chose http/1.1, until when.
-  priv http11 : Map[String, Int64]
-  priv handoff : HandoffDialer
-  priv fallback : @h1client.Client
+  http11 : Map[String, Int64]
+  handoff : HandoffDialer
+  fallback : @h1client.Client
   /// Rung and replaced when a dial ends, for sends waiting on it.
-  priv mut changed : &@rt.Signal
-  priv mut closed : Bool
+  mut changed : &@rt.Signal
+  mut closed : Bool
 }
 
 ///|

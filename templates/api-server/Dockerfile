@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG MOONBIT_IMAGE=ghcr.io/gaato/moonbit:0.10.21-06da1ed44
+ARG MOONBIT_IMAGE=ghcr.io/gaato/moonbit:1.0.0-rc2-ca74ebe6d
 FROM ${MOONBIT_IMAGE} AS build
 RUN moon update
 COPY . ./

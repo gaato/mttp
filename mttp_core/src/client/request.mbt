@@ -1,14 +1,14 @@
 ///|
 /// A wire request, response description and per-request options.
-pub struct RequestPlan[T, M] {
-  priv raw : @mttp_core.Request
-  priv response_as : ResponsePlan[T, M]
-  priv body_factory : (() -> Bytes)?
-  priv timeout : Int32?
-  priv idle : Int32?
-  priv body_limit : Int32?
-  priv redirects : Bool?
-  priv hops : Int32?
+struct RequestPlan[T, M] {
+  raw : @mttp_core.Request
+  response_as : ResponsePlan[T, M]
+  body_factory : (() -> Bytes)?
+  timeout : Int32?
+  idle : Int32?
+  body_limit : Int32?
+  redirects : Bool?
+  hops : Int32?
 }
 
 ///|

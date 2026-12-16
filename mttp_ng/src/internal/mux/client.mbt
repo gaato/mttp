@@ -135,11 +135,11 @@ pub(open) trait ClientConn {
 ///|
 /// Reports a send's phase events (Backend rule 13), each at most once and
 /// never after the send ended.
-pub struct Phases {
-  priv report : ((@mttp_core.PhaseEvent) -> Unit)?
-  priv mut over : Bool
-  priv mut written : Bool
-  priv mut first_byte : Bool
+struct Phases {
+  report : ((@mttp_core.PhaseEvent) -> Unit)?
+  mut over : Bool
+  mut written : Bool
+  mut first_byte : Bool
 }
 
 ///|
@@ -192,10 +192,10 @@ pub fn Phases::emit(self : Phases, event : @mttp_core.PhaseEvent) -> Unit {
 /// `finish`, deferred at the start, closes it on every exit: the taken
 /// stream, or the untaken body, unless the request was handed to another
 /// backend whole.
-pub struct RequestSource {
-  priv request : @mttp_core.Request
-  priv mut handed : Bool
-  priv mut taken : &@mttp_core.BodyStream?
+struct RequestSource {
+  request : @mttp_core.Request
+  mut handed : Bool
+  mut taken : &@mttp_core.BodyStream?
 }
 
 ///|

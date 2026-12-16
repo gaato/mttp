@@ -6,10 +6,10 @@
 /// `cookies=jar` builds exactly that; use the wrapper directly only for a
 /// custom stack. The jar does not enforce browser SameSite policy. Explicit
 /// Cookie headers take precedence.
-pub struct Cookies {
-  priv inner : &@mttp_core.Backend
-  priv jar : @cookie.CookieJar
-  priv mut closed : Bool
+struct Cookies {
+  inner : &@mttp_core.Backend
+  jar : @cookie.CookieJar
+  mut closed : Bool
 }
 
 ///|

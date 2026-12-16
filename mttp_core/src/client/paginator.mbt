@@ -8,10 +8,10 @@ pub(all) struct Page[T] {
 ///|
 /// A stateful paginator with expected failures as values. Transport errors
 /// remain effects; a failed fetch never advances the cursor.
-pub struct Paginator[T, E] {
-  priv fetch : async () -> Result[Array[T]?, E]
-  priv mut done : Bool
-  priv mut pending : Array[T]?
+struct Paginator[T, E] {
+  fetch : async () -> Result[Array[T]?, E]
+  mut done : Bool
+  mut pending : Array[T]?
 }
 
 ///|

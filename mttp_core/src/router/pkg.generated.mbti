@@ -46,9 +46,7 @@ pub fn FrameOptions::equal(Self, Self) -> Bool
 pub fn FrameOptions::not_equal(Self, Self) -> Bool
 pub fn FrameOptions::to_repr(Self) -> @debug.Repr
 
-pub struct Router {
-  // private fields
-}
+type Router
 pub fn Router::close(Self) -> Unit
 pub async fn Router::dispatch(Self, @mttp_core.Request) -> @mttp_core.Response noraise
 pub fn Router::docs(Self) -> Array[@endpoint.EndpointDoc]
@@ -68,9 +66,7 @@ pub(all) struct ServerOptions {
 }
 pub fn ServerOptions::default() -> Self
 
-pub struct Session {
-  // private fields
-}
+type Session
 pub fn Session::changed(Self) -> Bool
 pub fn Session::clear(Self) -> Unit
 pub fn Session::get(Self, String) -> String?

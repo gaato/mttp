@@ -25,13 +25,13 @@ fn Pipe::new(coordination : &@rt.Coordination) -> Pipe {
 /// never block; reads are fragmented to at most `chunk_bytes`. What one end
 /// writes or ends reaches the other as an `@driver.io_event`, so a seeded
 /// schedule may deliver it late.
-pub struct SimConn {
-  priv input : Pipe
-  priv output : Pipe
-  priv coordination : &@rt.Coordination
-  priv chunk_bytes : Int32
-  priv mut closed : Bool
-  priv mut close_count : Int32
+struct SimConn {
+  input : Pipe
+  output : Pipe
+  coordination : &@rt.Coordination
+  chunk_bytes : Int32
+  mut closed : Bool
+  mut close_count : Int32
 }
 
 ///|

@@ -16,9 +16,7 @@ pub let stale_resend : @mttp_core.AttributeKey[Bool]
 // Errors
 
 // Types and methods
-pub struct Client {
-  // private fields
-}
+type Client
 pub fn Client::close(Self) -> Unit
 pub fn Client::idle_connections(Self) -> Int32
 pub fn Client::new(dialer~ : &@rt.Dialer, clock~ : &@rt.Clock, timer~ : &@rt.Timer, coordination~ : &@rt.Coordination, config~ : ClientConfig, max_connection_age_ms? : Int32) -> Self

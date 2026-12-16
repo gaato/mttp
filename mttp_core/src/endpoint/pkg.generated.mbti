@@ -191,9 +191,7 @@ pub(all) struct DispatchContext {
 }
 pub fn DispatchContext::new(max_body_bytes? : Int32, max_issues? : Int32, decode_failure? : (FailureContext) -> @mttp_core.Response, unhandled? : (@mttp_core.Request, Error) -> @mttp_core.Response) -> Self
 
-pub struct Endpoint[S, I, E, O, M] {
-  // private fields
-}
+type Endpoint[S, I, E, O, M]
 pub async fn[S, I, E, O] Endpoint::call(Self[S, I, E, O, @client.Buffered], @client.Client, S, I) -> Result[Result[O, E], @client.ResponseFailure]
 pub async fn[S, I, E, O, R, M] Endpoint::call_with(Self[S, I, E, O, M], @client.Client, S, I, async (O) -> R) -> Result[Result[R, E], @client.ResponseFailure]
 pub fn[S, I, E, O, M] Endpoint::delete(Self[S, I, E, O, M], String) -> Self[S, I, E, O, M]
@@ -243,16 +241,12 @@ pub struct EndpointDoc {
 }
 pub fn EndpointDoc::problems(Self) -> Array[String]
 
-pub struct EventSender[T] {
-  // private fields
-}
+type EventSender[T]
 pub fn[T] EventSender::close(Self[T]) -> Unit
 pub fn[T] EventSender::fail(Self[T], Error) -> Unit
 pub async fn[T] EventSender::send(Self[T], T) -> Bool noraise
 
-pub struct EventStream[T] {
-  // private fields
-}
+type EventStream[T]
 pub fn[T] EventStream::channel(coordination~ : &@rt.Coordination, capacity? : Int32) -> (EventSender[T], Self[T])
 pub fn[T] EventStream::close(Self[T]) -> Unit
 pub async fn[T] EventStream::each(Self[T], async (T) -> Unit) -> Unit
@@ -298,9 +292,7 @@ pub(all) struct Info {
 }
 pub fn Info::new(operation_id? : String, summary? : String, description? : String, tags? : Array[String], deprecated? : Bool) -> Self
 
-pub struct Input[T] {
-  // private fields
-}
+type Input[T]
 pub fn[T] Input::atoms(Self[T]) -> Array[Atom]
 pub fn[T, U] Input::map(Self[T], (T) -> U raise @schema.DecodeFailure, (U) -> T) -> Self[U]
 pub fn[A, B, T] Input::map2(Self[A], Self[B], (A, B) -> T, (T) -> (A, B)) -> Self[T]
@@ -335,9 +327,7 @@ pub fn Location::equal(Self, Self) -> Bool
 pub fn Location::not_equal(Self, Self) -> Bool
 pub fn Location::to_repr(Self) -> @debug.Repr
 
-pub struct MultipartCodec[T] {
-  // private fields
-}
+type MultipartCodec[T]
 pub fn[T, U] MultipartCodec::map(Self[T], (T) -> U raise @schema.DecodeFailure, (U) -> T) -> Self[U]
 pub fn[T] MultipartCodec::new(@schema.Schema, (Array[@multipart.Part]) -> T raise @schema.DecodeFailure, (T) -> Array[@multipart.Part]) -> Self[T]
 pub fn[T] MultipartCodec::optional(Self[T]) -> Self[T?]
@@ -363,18 +353,14 @@ pub fn OAuthFlow::equal(Self, Self) -> Bool
 pub fn OAuthFlow::not_equal(Self, Self) -> Bool
 pub fn OAuthFlow::to_repr(Self) -> @debug.Repr
 
-pub struct Out[T, M] {
-  // private fields
-}
+type Out[T, M]
 pub fn[T, H, M] Out::and_header(Self[T, M], String, @schema.TextCodec[H]) -> Self[(T, H), M]
 pub fn[T, M] Out::and_status(Self[T, M]) -> Self[(T, Int32), M]
 pub fn[T, M] Out::docs(Self[T, M]) -> Array[VariantDoc]
 pub fn[T, M] Out::negotiated(Self[T, M]) -> Self[T, M]
 pub fn[T, M] Out::set_cookie(Self[T, M], String) -> Self[(T, String), M]
 
-pub struct RequestSink {
-  // private fields
-}
+type RequestSink
 pub fn RequestSink::add_query(Self, String, String) -> Unit
 pub fn RequestSink::set_body(Self, @mttp_core.Body) -> Unit
 pub fn RequestSink::set_capture(Self, String, String) -> Unit
@@ -391,9 +377,7 @@ pub fn Seg::equal(Self, Self) -> Bool
 pub fn Seg::not_equal(Self, Self) -> Bool
 pub fn Seg::to_repr(Self) -> @debug.Repr
 
-pub struct ServerEndpoint {
-  // private fields
-}
+type ServerEndpoint
 pub async fn ServerEndpoint::dispatch(Self, @mttp_core.Request, Map[String, String], DispatchContext) -> @mttp_core.Response noraise
 pub fn ServerEndpoint::doc(Self) -> EndpointDoc
 
@@ -420,15 +404,11 @@ pub fn SseMeta::new(id? : String, event? : String, retry? : Int32) -> Self
 pub fn SseMeta::not_equal(Self, Self) -> Bool
 pub fn SseMeta::to_repr(Self) -> @debug.Repr
 
-pub struct Staged[T] {
-  // private fields
-}
+type Staged[T]
 pub fn[T] Staged::after_body((BodyValue) -> T raise InputErrors) -> Self[T]
 pub fn[T] Staged::ready(T) -> Self[T]
 
-pub struct TypedSession[R, W] {
-  // private fields
-}
+type TypedSession[R, W]
 pub fn[R, W] TypedSession::abort(Self[R, W]) -> Unit
 pub async fn[R, W] TypedSession::close(Self[R, W], @ws.CloseFrame) -> Unit noraise
 pub fn[R, W] TypedSession::new(&@ws.Session, incoming~ : WsCodec[R], outgoing~ : WsCodec[W]) -> Self[R, W]
@@ -436,9 +416,7 @@ pub async fn[R, W] TypedSession::recv(Self[R, W]) -> R raise WsReceiveError
 pub async fn[R, W] TypedSession::send(Self[R, W], W) -> Unit raise @ws.WsError
 pub fn[R, W] TypedSession::subprotocol(Self[R, W]) -> String?
 
-pub struct Variant[T] {
-  // private fields
-}
+type Variant[T]
 pub fn[T, H] Variant::and_header(Self[T], String, @schema.TextCodec[H]) -> Self[(T, H)]
 pub fn[T] Variant::and_status(Self[T]) -> Self[(T, Int32)]
 pub fn[A, T] Variant::contramap(Self[A], (T) -> A?, (A) -> T) -> Self[T]
@@ -458,9 +436,7 @@ pub struct VariantDoc {
 }
 pub fn VariantDoc::new(Int32, media_type? : String, schema? : @schema.Schema, item_schema? : @schema.Schema, headers? : Array[String], description? : String, header_schemas? : Map[String, @schema.Schema], dynamic_status? : Bool, dynamic_media? : Bool) -> Self
 
-pub struct WsCodec[T] {
-  // private fields
-}
+type WsCodec[T]
 pub fn[T] WsCodec::schema(Self[T]) -> @schema.Schema
 
 #non_exhaustive
@@ -478,9 +454,7 @@ pub struct WsDoc {
   subprotocols : Array[String]
 }
 
-pub struct WsEndpoint[S, I, In, Out] {
-  // private fields
-}
+type WsEndpoint[S, I, In, Out]
 pub fn[S, I, In, Out] WsEndpoint::client_session(Self[S, I, In, Out], &@ws.Session) -> TypedSession[Out, In] raise DefinitionError
 pub async fn[S, I, In, Out] WsEndpoint::connect(Self[S, I, In, Out], async (@mttp_core.Request, Array[String]) -> &@ws.Session raise @ws.WsError, S, I) -> Result[TypedSession[Out, In], WsConnectFailure]
 pub fn[S, I, In, Out] WsEndpoint::doc(Self[S, I, In, Out]) -> EndpointDoc

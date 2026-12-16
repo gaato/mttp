@@ -17,16 +17,16 @@ pub(all) enum ReadStep {
 ///|
 /// A connection that plays a script of read events and records whole
 /// writes, for injecting faults. A script that runs out is EOF.
-pub struct ScriptedConn {
-  priv steps : Array[ReadStep]
-  priv mut pending : Bytes
-  priv mut ended : Bool
-  priv mut closed : Bool
-  priv mut failure : @mttp_core.TransportError?
-  priv write_failure : @mttp_core.TransportError?
-  priv mut blocked : &@rt.Signal?
-  priv writes : Array[Bytes]
-  priv mut close_count : Int32
+struct ScriptedConn {
+  steps : Array[ReadStep]
+  mut pending : Bytes
+  mut ended : Bool
+  mut closed : Bool
+  mut failure : @mttp_core.TransportError?
+  write_failure : @mttp_core.TransportError?
+  mut blocked : &@rt.Signal?
+  writes : Array[Bytes]
+  mut close_count : Int32
 }
 
 ///|
@@ -158,10 +158,10 @@ pub extend ScriptedConn with @rt.Conn::{read, write, close}
 /// was asked of it. A TLS upgrade is recorded and returns the same
 /// connection: no cryptography happens, and certificate checks belong to the
 /// runtime adapter's own tests.
-pub struct ScriptedDialer {
-  priv connections : Array[&@rt.Conn]
-  priv addresses : Array[(String, Int32)]
-  priv upgrades : Array[String]
+struct ScriptedDialer {
+  connections : Array[&@rt.Conn]
+  addresses : Array[(String, Int32)]
+  upgrades : Array[String]
 }
 
 ///|

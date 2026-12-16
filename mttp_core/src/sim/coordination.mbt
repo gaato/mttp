@@ -36,8 +36,8 @@ impl @rt.Signal for SimSignal with fn notify(self) {
 ///|
 /// Coordination whose only scheduler is a Driver: children are Driver tasks
 /// and signals park on it.
-pub struct SimCoordination {
-  priv driver : @driver.Driver
+struct SimCoordination {
+  driver : @driver.Driver
 }
 
 ///|

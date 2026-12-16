@@ -16,9 +16,7 @@ pub fn upgrade(@mttp_core.Request, origins? : @handshake.OriginPolicy, subprotoc
 // Errors
 
 // Types and methods
-pub struct Compression {
-  // private fields
-}
+type Compression
 pub fn Compression::new(server_no_context_takeover? : Bool, client_no_context_takeover? : Bool) -> Self
 
 // Type aliases

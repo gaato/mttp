@@ -42,19 +42,19 @@ fn parse_template(template : String) -> Array[Seg] {
 
 ///|
 /// A typed endpoint definition interpreted by clients, servers and API docs.
-pub struct Endpoint[S, I, E, O, M] {
-  priv meth : @mttp_core.Method?
-  priv template : String
-  priv security : Input[S]
-  priv input : Input[I]
-  priv errors : Out[E, @client.Buffered]
-  priv output : Out[O, M]
-  priv info : Info
-  priv max_body_bytes : Int32?
-  priv bucket : ((@mttp_core.Request) -> String)?
-  priv method_set_twice : Bool
-  priv request_examples : Array[(String, Json, String?)]
-  priv response_examples : Array[(Int32, String, Json, String?)]
+struct Endpoint[S, I, E, O, M] {
+  meth : @mttp_core.Method?
+  template : String
+  security : Input[S]
+  input : Input[I]
+  errors : Out[E, @client.Buffered]
+  output : Out[O, M]
+  info : Info
+  max_body_bytes : Int32?
+  bucket : ((@mttp_core.Request) -> String)?
+  method_set_twice : Bool
+  request_examples : Array[(String, Json, String?)]
+  response_examples : Array[(Int32, String, Json, String?)]
 }
 
 ///|

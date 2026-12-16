@@ -1,6 +1,6 @@
 # API server
 
-Use MoonBit 0.10.21 and a C compiler. From this copied directory:
+Use MoonBit 1.0.0-rc2 and a C compiler. From this copied directory:
 
 ```sh
 moon update

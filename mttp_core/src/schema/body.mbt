@@ -1,10 +1,10 @@
 ///|
 /// Bytes <-> T with a media type: what a body input or output carries.
-pub struct BodyCodec[T] {
-  priv media_type_ : String
-  priv decode_ : (Bytes) -> T raise DecodeFailure
-  priv encode_ : (T) -> Bytes
-  priv schema_ : Schema
+struct BodyCodec[T] {
+  media_type_ : String
+  decode_ : (Bytes) -> T raise DecodeFailure
+  encode_ : (T) -> Bytes
+  schema_ : Schema
 }
 
 ///|

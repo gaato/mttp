@@ -15,18 +15,14 @@ pub fn failure(@mttp_core.Phase, Error) -> @mttp_core.TransportError
 // Errors
 
 // Types and methods
-pub struct AttemptTimer {
-  // private fields
-}
+type AttemptTimer
 pub fn AttemptTimer::for_body(Self, @mttp_core.BodyTiming) -> Self
 pub fn AttemptTimer::new(&@rt.Clock, &@rt.Timer, Int32?, limits? : PhaseLimits, classify? : (@mttp_core.Phase, Error) -> @mttp_core.TransportError) -> Self
 pub fn AttemptTimer::remaining(Self) -> Int64?
 pub async fn[X] AttemptTimer::run(Self, @mttp_core.Phase, async () -> X) -> X raise @mttp_core.TransportError
 pub fn AttemptTimer::timer(Self) -> &@rt.Timer
 
-pub struct BodyBudget {
-  // private fields
-}
+type BodyBudget
 pub fn BodyBudget::admit(Self, Int32) -> Unit raise @mttp_core.TransportError
 pub fn BodyBudget::check_declared(Self, Int64?) -> Unit raise @mttp_core.TransportError
 pub fn BodyBudget::count(Self) -> Int64

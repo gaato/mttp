@@ -260,8 +260,8 @@ pub extend H3Error with Show::{output, to_string}
 /// What a client connection trusts. Building one loads the certificate
 /// roots once; every connection made from it shares them. ALPN is `h3`,
 /// TLS 1.3 only (RFC 9001).
-pub struct ClientQuic {
-  priv context : Context
+struct ClientQuic {
+  context : Context
 }
 
 ///|
@@ -286,8 +286,8 @@ pub fn ClientQuic::new(
 /// What a server connection presents: a PEM certificate chain (leaf first)
 /// and its private key. ALPN is `h3`. Without `early_data`, no session
 /// tickets, so no 0-RTT.
-pub struct ServerQuic {
-  priv context : Context
+struct ServerQuic {
+  context : Context
 }
 
 ///|
@@ -374,10 +374,10 @@ fn values(settings : H3Settings) -> FixedArray[Int64] {
 
 ///|
 /// A QUIC connection with HTTP/3 on it, client or server.
-pub struct QuicConn {
-  priv raw : Raw
+struct QuicConn {
+  raw : Raw
   /// Header sections begun and not yet ended, across `events` calls.
-  priv blocks : Map[Int64, Array[(String, String)]]
+  blocks : Map[Int64, Array[(String, String)]]
 }
 
 ///|
@@ -447,8 +447,8 @@ pub fn QuicConn::early(self : QuicConn) -> Bool {
 /// another's connections would answer a packet for one of them with the
 /// reset token its client accepts, an oracle that ends any connection
 /// whose ID it learns (RFC 9000, section 21.11).
-pub struct ServerKeys {
-  priv bytes : Bytes
+struct ServerKeys {
+  bytes : Bytes
 }
 
 ///|

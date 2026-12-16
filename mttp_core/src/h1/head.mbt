@@ -100,13 +100,13 @@ pub extend HeadResult with Eq::{equal, not_equal}
 /// in any number of pieces costs linear time. After completion, later feeds
 /// return the same head with zero bytes consumed. Errors are sticky: every
 /// later `feed` or `finish` raises the first error again.
-pub struct HeadDecoder {
-  priv max : Int32
-  priv mut seen : Int32
-  priv buffer : Buffer
-  priv scan : HeadScan
-  priv mut complete : Bytes?
-  priv mut failure : ParseError?
+struct HeadDecoder {
+  max : Int32
+  mut seen : Int32
+  buffer : Buffer
+  scan : HeadScan
+  mut complete : Bytes?
+  mut failure : ParseError?
 }
 
 ///|

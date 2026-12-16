@@ -175,11 +175,11 @@ impl @mttp_core.BodyStream for CollectedBody with fn close(self) {
 /// response coded with one is decoded with that dictionary once its header
 /// names it; and a 200 response with `Use-As-Dictionary` is offered to the
 /// store when its body has been read to the end.
-pub struct Decompress {
-  priv inner : &@mttp_core.Backend
-  priv dictionaries : @dictionary.DictionaryStore?
-  priv partition : String
-  priv mut closed : Bool
+struct Decompress {
+  inner : &@mttp_core.Backend
+  dictionaries : @dictionary.DictionaryStore?
+  partition : String
+  mut closed : Bool
 }
 
 ///|

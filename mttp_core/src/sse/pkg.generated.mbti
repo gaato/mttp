@@ -24,18 +24,14 @@ pub fn SseEvent::new(String, event? : String, id? : String, retry? : Int32) -> S
 pub fn SseEvent::not_equal(Self, Self) -> Bool
 pub fn SseEvent::to_repr(Self) -> @debug.Repr
 
-pub struct SseParser {
-  // private fields
-}
+type SseParser
 pub fn SseParser::feed(Self, BytesView) -> Array[SseEvent] raise @mttp_core.TransportError
 pub fn SseParser::finish(Self) -> Array[SseEvent] raise @mttp_core.TransportError
 pub fn SseParser::last_event_id(Self) -> String?
 pub fn SseParser::new(max_event_bytes? : Int32) -> Self
 pub fn SseParser::reconnection_ms(Self) -> Int32?
 
-pub struct SseReader {
-  // private fields
-}
+type SseReader
 pub fn SseReader::close(Self) -> Unit
 pub async fn SseReader::each(Self, async (SseEvent) -> Unit, stop? : (SseEvent) -> Bool) -> Unit
 pub fn SseReader::last_event_id(Self) -> String?

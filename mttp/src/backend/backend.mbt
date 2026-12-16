@@ -2,9 +2,9 @@
 /// One exchange over HTTP/1 sockets on native/wasm, or host fetch on JS.
 /// Socket responses are decoded unless the request sets Accept-Encoding.
 /// A `Client` over it adds redirects, retries and cookies.
-pub struct AsyncBackend {
-  priv inner : &@mttp_core.Backend
-  priv idle : () -> Int32
+struct AsyncBackend {
+  inner : &@mttp_core.Backend
+  idle : () -> Int32
 }
 
 ///|

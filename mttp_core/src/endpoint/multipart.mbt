@@ -1,10 +1,10 @@
 ///|
 /// A bidirectional multipart form codec with an object schema. Use field,
 /// file and pair to declare named parts, or new for application-specific forms.
-pub struct MultipartCodec[T] {
-  priv schema_ : @schema.Schema
-  priv decode_ : (Array[@multipart.Part]) -> T raise @schema.DecodeFailure
-  priv encode_ : (T) -> Array[@multipart.Part]
+struct MultipartCodec[T] {
+  schema_ : @schema.Schema
+  decode_ : (Array[@multipart.Part]) -> T raise @schema.DecodeFailure
+  encode_ : (T) -> Array[@multipart.Part]
 }
 
 ///|

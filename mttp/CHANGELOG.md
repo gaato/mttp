@@ -7,6 +7,8 @@ never does.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
 ### Added
 
 - `@server.serve_conns(session, addr~, limits?, on_listen?, on_error?)`:
@@ -18,6 +20,12 @@ never does.
 - `@codings`' decoded and encoded bodies, and the server's response lease,
   pass a body's trailer fields on (gaato/mttp_core's
   `BodyStream::trailers`): a content coding covers the bytes only.
+
+### Changed
+
+- The native and Wasm socket adapters now target MoonBit 1.0.0-rc2.
+  Peers are read from accepted connections. Applications on 0.10.22 can
+  keep `gaato/mttp@0.5.2`.
 
 ## [0.5.2] - 2026-11-21
 

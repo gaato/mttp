@@ -3,12 +3,12 @@
 /// precede any overflow in that chunk; pending overflow is checked before
 /// reading again, even when the peer sends nothing more. Use one reader per
 /// source, without concurrent pulls, and close it when stopping early.
-pub struct SseReader {
-  priv source : &@mttp_core.BodyStream
-  priv parser : SseParser
-  priv ready : Array[SseEvent]
-  priv mut offset : Int32
-  priv mut closed : Bool
+struct SseReader {
+  source : &@mttp_core.BodyStream
+  parser : SseParser
+  ready : Array[SseEvent]
+  mut offset : Int32
+  mut closed : Bool
 }
 
 ///|

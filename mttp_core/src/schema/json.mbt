@@ -1,11 +1,11 @@
 ///|
 /// Json <-> T, collecting every issue instead of stopping at the first.
-pub struct JsonCodec[T] {
-  priv from_ : (Json, String, Decoder) -> T raise DecodeFailure
-  priv to_ : (T) -> Json
-  priv schema_ : Schema
-  priv missing_ : (() -> T raise DecodeFailure)?
-  priv omit_ : (T) -> Bool
+struct JsonCodec[T] {
+  from_ : (Json, String, Decoder) -> T raise DecodeFailure
+  to_ : (T) -> Json
+  schema_ : Schema
+  missing_ : (() -> T raise DecodeFailure)?
+  omit_ : (T) -> Bool
 }
 
 ///|

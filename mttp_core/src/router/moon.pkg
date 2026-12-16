@@ -20,6 +20,11 @@ import {
   "gaato/mttp_core/ws/handshake",
 } for "test"
 
+#cfg(target="native")
+import {
+  "moonbitlang/core/env",
+} for "test"
+
 options(
   "allow-experimental-packages": [ "gaato/mttp_core/driver" ],
 )

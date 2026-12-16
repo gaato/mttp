@@ -8,12 +8,12 @@ priv struct WsPipe {
 ///|
 /// Message-level session for in-process upgrades. The paired peer is always
 /// present, so close commits the handshake synchronously before returning.
-pub struct WebSocketStub {
-  priv input : WsPipe
-  priv output : WsPipe
-  priv coordination : &@rt.Coordination
-  priv protocol : String?
-  priv mut reading : Bool
+struct WebSocketStub {
+  input : WsPipe
+  output : WsPipe
+  coordination : &@rt.Coordination
+  protocol : String?
+  mut reading : Bool
 }
 
 ///|

@@ -17,25 +17,25 @@ priv struct Limits {
 /// defaults, admission, deadlines, decoded-body limits, redirects, cookies
 /// and retries, and maps each plan onto the `SendOptions` the backend
 /// receives.
-pub struct Client {
+struct Client {
   /// The backend as the Client sends through it: wrapped in `Cookies` when
   /// a jar was given and in `FollowRedirects` unless redirects are off.
-  priv backend : &@mttp_core.Backend
-  priv clock : &@rt.Clock
-  priv base_url : String
-  priv headers : @mttp_core.Headers
-  priv limits : Limits
-  priv timer : &@rt.Timer?
-  priv retry : RetryPolicy
-  priv retry_budget : RetryBudget
-  priv limiter : &RateLimiter
-  priv total_ms : Int32?
-  priv observer : (Attempt) -> Unit
-  priv events : ((ClientEvent) -> Unit)?
-  priv mut send_sequence : Int64
-  priv random : () -> Double
-  priv mut closed : Bool
-  priv upgrades : @rt.Upgrades
+  backend : &@mttp_core.Backend
+  clock : &@rt.Clock
+  base_url : String
+  headers : @mttp_core.Headers
+  limits : Limits
+  timer : &@rt.Timer?
+  retry : RetryPolicy
+  retry_budget : RetryBudget
+  limiter : &RateLimiter
+  total_ms : Int32?
+  observer : (Attempt) -> Unit
+  events : ((ClientEvent) -> Unit)?
+  mut send_sequence : Int64
+  random : () -> Double
+  mut closed : Bool
+  upgrades : @rt.Upgrades
 }
 
 ///|

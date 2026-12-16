@@ -254,10 +254,38 @@ test "Router::must builds a checked router in a top-level definition" {
 }
 
 ///|
-test "panic Router::must aborts on a definition problem" {
+fn duplicate_route() -> Array[@endpoint.ServerEndpoint] {
   let duplicate = @endpoint.endpoint
     .get("/twice")
     .output(@endpoint.text_out())
     .serve_public(_ => Ok("x"))
-  ignore(@router.Router::must([duplicate, duplicate]))
+  [duplicate, duplicate]
+}
+
+///|
+#cfg(not(target="native"))
+test "panic Router::must aborts on a definition problem" {
+  ignore(@router.Router::must(duplicate_route()))
+}
+
+///|
+/// The native test driver marks panic tests unsupported. The runtime gate
+/// runs just this case again in a child to observe the actual abort.
+#cfg(target="native")
+test "Router::must rejects a duplicate route" {
+  let routes = duplicate_route()
+  if @env.get_env_var("MTTP_PROBE_ROUTER_ABORT") == Some("1") {
+    ignore(@router.Router::must(routes))
+    return
+  }
+  try ignore(@router.Router::new(routes)) catch {
+    @endpoint.DefinitionError(problems) =>
+      assert_true(
+        problems
+        .iter()
+        .any(p => p.fatal && p.message == "conflicts with /twice"),
+      )
+  } noraise {
+    _ => fail("the duplicate route was accepted")
+  }
 }

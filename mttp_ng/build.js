@@ -68,22 +68,19 @@ const h3 = flags(
   '-lngtcp2_crypto_ossl -lngtcp2 -lnghttp3 -lssl -lcrypto',
 );
 
-// moon sends its environment and paths on stdin; nothing here needs them,
-// but reading to the end lets moon finish writing.
-process.stdin.resume();
-process.stdin.on('end', () => {
-  process.stdout.write(
-    JSON.stringify({
-      vars: {
-        TLS_CFLAGS: tls.cflags,
-        H2_CFLAGS: h2.cflags,
-        H3_CFLAGS: h3.cflags,
-      },
-      link_configs: [
-        { package: 'gaato/mttp_ng/tls', link_flags: tls.libs },
-        { package: 'gaato/mttp_ng/h2', link_flags: h2.libs },
-        { package: 'gaato/mttp_ng/h3', link_flags: h3.libs },
-      ],
-    }),
-  );
-});
+// Moon supplies prebuild inputs through the environment. Nothing here
+// needs to wait for the legacy JSON copy on stdin.
+process.stdout.write(
+  JSON.stringify({
+    vars: {
+      TLS_CFLAGS: tls.cflags,
+      H2_CFLAGS: h2.cflags,
+      H3_CFLAGS: h3.cflags,
+    },
+    link_configs: [
+      { package: 'gaato/mttp_ng/tls', link_flags: tls.libs },
+      { package: 'gaato/mttp_ng/h2', link_flags: h2.libs },
+      { package: 'gaato/mttp_ng/h3', link_flags: h3.libs },
+    ],
+  }),
+);

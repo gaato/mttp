@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the repository's gates on one toolchain: the one moon on PATH runs,
-# which moonbit-version pins (CI uses the image of that version; canary.yml
-# runs these gates on the latest and nightly images). The modules and what
+# which moonbit-version pins. CI uses the image of that version. The canary
+# uses the latest, 1.0-rc and nightly images. The modules and what
 # each may depend on are listed in scripts/modules.tsv, whose gate column
 # says which of `full` and `ng` links and tests each module. Checks that
 # only read text or type-check (fmt, info, interfaces, architecture, docs)
@@ -199,6 +199,8 @@ static_gates() {
   # Canary compilers report their differences without rewriting pinned goldens.
   if moon version --all | grep -qF -- "$(cat moonbit-version)"; then
     step script scripts/check_schemagen.mbtx
+  else
+    step script scripts/check_schemagen.mbtx -- --canary
   fi
   step script scripts/gen_apispec.mbtx -- --check
   step script scripts/gen_endpoint_maps.mbtx -- --check

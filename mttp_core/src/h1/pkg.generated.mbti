@@ -33,9 +33,7 @@ pub(all) suberror ParseError {
 pub fn ParseError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
-pub struct ChunkedDecoder {
-  // private fields
-}
+type ChunkedDecoder
 pub fn ChunkedDecoder::feed(Self, BytesView) -> Decoded raise ParseError
 pub fn ChunkedDecoder::finish(Self) -> Unit raise ParseError
 pub fn ChunkedDecoder::new(Limits) -> Self
@@ -63,9 +61,7 @@ pub fn Framing::equal(Self, Self) -> Bool
 pub fn Framing::not_equal(Self, Self) -> Bool
 pub fn Framing::to_repr(Self) -> @debug.Repr
 
-pub struct HeadDecoder {
-  // private fields
-}
+type HeadDecoder
 pub fn HeadDecoder::feed(Self, BytesView) -> HeadResult raise ParseError
 pub fn HeadDecoder::finish(Self) -> Bytes raise ParseError
 pub fn HeadDecoder::new(max? : Int32, skip_leading_crlf? : Bool) -> Self

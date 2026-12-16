@@ -12,9 +12,7 @@ import {
 // Errors
 
 // Types and methods
-pub struct TcpDialer {
-  // private fields
-}
+type TcpDialer
 pub async fn TcpDialer::connect(Self, host~ : String, port~ : Int32) -> &@rt.Conn raise @mttp_core.TransportError
 pub fn TcpDialer::new(trust? : @trust.Trust, refuse_internal? : Bool) -> Self
 pub async fn TcpDialer::start_tls(Self, &@rt.Conn, host~ : String) -> &@rt.Conn raise @mttp_core.TransportError

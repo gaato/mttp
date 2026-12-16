@@ -40,9 +40,7 @@ pub fn PatternInit::new(protocol? : String, username? : String, password? : Stri
 pub fn PatternInit::not_equal(Self, Self) -> Bool
 pub fn PatternInit::to_repr(Self) -> @debug.Repr
 
-pub struct UrlPattern {
-  // private fields
-}
+type UrlPattern
 pub fn UrlPattern::components(Self) -> FixedArray[String]
 pub fn UrlPattern::matches(Self, @mttp_core.Url) -> Bool
 pub fn UrlPattern::matches_init(Self, PatternInit) -> Bool raise PatternError

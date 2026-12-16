@@ -89,25 +89,25 @@ priv enum State {
 
 ///|
 /// A task spawned on a `Driver`.
-pub struct Task {
-  priv id : Int32
-  priv label : String
-  priv driver : Driver
-  priv mut state : State
-  priv mut cont : ((Resume) -> Unit)?
-  priv mut cancel_requested : Bool
-  priv mut cancel_mask : Int32
-  priv mut gen : Int32
-  priv joiners : Array[Joiner]
-  priv allow_failure : Bool
+struct Task {
+  id : Int32
+  label : String
+  driver : Driver
+  mut state : State
+  mut cont : ((Resume) -> Unit)?
+  mut cancel_requested : Bool
+  mut cancel_mask : Int32
+  mut gen : Int32
+  joiners : Array[Joiner]
+  allow_failure : Bool
   /// `Task::wait` callers still to resume after this task failed while they
   /// waited.
-  priv mut failure_waiters : Int32
+  mut failure_waiters : Int32
   /// Whether one of those waiters resumed and saw the failure.
-  priv mut failure_observed : Bool
+  mut failure_observed : Bool
   /// Whether the task is in the ready queue because of an I/O event, so a
   /// schedule may let later tasks overtake it until time advances.
-  priv mut io_ready : Bool
+  mut io_ready : Bool
 }
 
 ///|
@@ -122,18 +122,18 @@ priv struct Joiner {
 ///|
 /// A one-shot handle that makes a parked task ready again. A waker is bound
 /// to one park: once the task has resumed, waking through it does nothing.
-pub struct Waker {
-  priv task : Task
-  priv gen : Int32
+struct Waker {
+  task : Task
+  gen : Int32
 }
 
 ///|
 /// A timer armed with `Driver::add_timer`.
-pub struct TimerHandle {
-  priv at : Int64
-  priv seq : Int32
-  priv action : () -> Unit
-  priv mut cancelled : Bool
+struct TimerHandle {
+  at : Int64
+  seq : Int32
+  action : () -> Unit
+  mut cancelled : Bool
 }
 
 ///|
@@ -151,24 +151,24 @@ priv struct TimerHeap {
 /// A deterministic scheduler with virtual time. Tasks run one at a time, in
 /// the order they became ready (or as a `Schedule` reorders I/O events);
 /// time moves only when the driver advances it.
-pub struct Driver {
-  priv ready : Fifo[Task]
-  priv schedule : Schedule?
-  priv timers : TimerHeap
-  priv live : Map[Int32, Task]
-  priv mut now : Int64
-  priv mut current : Task?
-  priv auto_advance : Bool
-  priv max_steps : Int32
-  priv mut budget_limit : Int32
-  priv mut timer_firings : Int32
-  priv mut in_step : Bool
-  priv mut steps : Int32
-  priv mut budget_base : Int32
-  priv mut next_id : Int32
-  priv mut next_seq : Int32
-  priv mut failure : DriverError?
-  priv mut running : Bool
+struct Driver {
+  ready : Fifo[Task]
+  schedule : Schedule?
+  timers : TimerHeap
+  live : Map[Int32, Task]
+  mut now : Int64
+  mut current : Task?
+  auto_advance : Bool
+  max_steps : Int32
+  mut budget_limit : Int32
+  mut timer_firings : Int32
+  mut in_step : Bool
+  mut steps : Int32
+  mut budget_base : Int32
+  mut next_id : Int32
+  mut next_seq : Int32
+  mut failure : DriverError?
+  mut running : Bool
 }
 
 ///|

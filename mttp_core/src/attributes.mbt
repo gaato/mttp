@@ -1,9 +1,9 @@
 ///|
 /// sttp-shared AttributeMap without Any: per-key slot plus closures.
-pub struct AttributeKey[T] {
-  priv id : Int32
-  priv name : String
-  priv slot : Ref[T?]
+struct AttributeKey[T] {
+  id : Int32
+  name : String
+  slot : Ref[T?]
 }
 
 ///|
@@ -24,8 +24,8 @@ pub fn[T] AttributeKey::name(self : AttributeKey[T]) -> String {
 
 ///|
 /// Immutable associations of typed keys to local metadata.
-pub struct Attributes {
-  priv entries : Map[Int32, () -> Unit]
+struct Attributes {
+  entries : Map[Int32, () -> Unit]
 }
 
 ///|

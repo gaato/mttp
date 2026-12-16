@@ -29,24 +29,24 @@ const TICKET_ORIGINS : Int32 = 256
 /// `@mttp_ng.backend(http3=true)` puts it in front of `@h2client.H2Backend`:
 /// an origin whose QUIC handshake does not finish in a second goes over TCP
 /// for five minutes.
-pub struct H3Backend {
-  priv quic : @h3.ClientQuic?
-  priv quic_error : String
-  priv clock : &@rt.Clock
-  priv timer : &@rt.Timer
-  priv coordination : &@rt.Coordination
-  priv config : @h1client.ClientConfig
-  priv settings : @h3.H3Settings
-  priv max_connection_age_ms : Int32?
-  priv origins : Map[String, Origin]
-  priv broken : Map[String, Int64]
-  priv mut changed : &@rt.Signal
-  priv mut closed : Bool
+struct H3Backend {
+  quic : @h3.ClientQuic?
+  quic_error : String
+  clock : &@rt.Clock
+  timer : &@rt.Timer
+  coordination : &@rt.Coordination
+  config : @h1client.ClientConfig
+  settings : @h3.H3Settings
+  max_connection_age_ms : Int32?
+  origins : Map[String, Origin]
+  broken : Map[String, Int64]
+  mut changed : &@rt.Signal
+  mut closed : Bool
   /// Requests may go in 0-RTT on a resumed connection.
-  priv early_data : Bool
+  early_data : Bool
   /// Per origin, the latest session ticket and the address its connection
   /// used: at most `TICKET_ORIGINS`, each taken by one dial.
-  priv tickets : Map[String, (Bytes, String)]
+  tickets : Map[String, (Bytes, String)]
 }
 
 ///|

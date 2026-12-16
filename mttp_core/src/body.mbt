@@ -191,12 +191,12 @@ pub async fn Body::read_all(
 /// body takes it (`take`) and closes the stream when it is done with it, sent
 /// or failed; a stream that is never taken stays open and is its creator's to
 /// close. Two stream bodies are equal only when they are the same one.
-pub struct StreamBody {
-  priv source : &BodyStream
-  priv length : Int64?
-  priv mut taken : Bool
+struct StreamBody {
+  source : &BodyStream
+  length : Int64?
+  mut taken : Bool
   /// The stream `take` handed out, whose trailers are the body's.
-  priv mut reader : &BodyStream?
+  mut reader : &BodyStream?
 }
 
 ///|

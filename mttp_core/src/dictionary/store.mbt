@@ -73,16 +73,16 @@ fn Dictionary::usable(self : Dictionary, now_ms : Int64) -> Bool {
 ///|
 /// A client's dictionaries, partitioned as its cookies are (section 10):
 /// a dictionary stored in one partition is never offered in another.
-pub struct DictionaryStore {
-  priv sha256 : (BytesView) -> Bytes
-  priv clock : &@rt.Clock
-  priv max_entries : Int32
-  priv max_dictionary_bytes : Int32
-  priv max_total_bytes : Int32
-  priv entries : Array[Dictionary]
+struct DictionaryStore {
+  sha256 : (BytesView) -> Bytes
+  clock : &@rt.Clock
+  max_entries : Int32
+  max_dictionary_bytes : Int32
+  max_total_bytes : Int32
+  entries : Array[Dictionary]
   // Int64, so caps up to Int's range cannot wrap the sum.
-  priv mut total_bytes : Int64
-  priv mut sequence : Int64
+  mut total_bytes : Int64
+  mut sequence : Int64
 }
 
 ///|

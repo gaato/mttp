@@ -177,8 +177,8 @@ pub extend TlsConfigError with Show::{output, to_string}
 ///|
 /// What a client session trusts and offers. Building one loads the
 /// certificate roots once; every connection made from it shares them.
-pub struct ClientTls {
-  priv context : Context
+struct ClientTls {
+  context : Context
 }
 
 ///|
@@ -204,8 +204,8 @@ pub fn ClientTls::new(
 
 ///|
 /// What a server session presents and accepts.
-pub struct ServerTls {
-  priv context : Context
+struct ServerTls {
+  context : Context
 }
 
 ///|
@@ -293,23 +293,23 @@ priv enum ReadEnd {
 /// `close` closes the connection beneath without close_notify, since it
 /// cannot wait for a write; the peer then reads `IncompleteClose`.
 /// `shutdown` sends close_notify first.
-pub struct TlsConn {
-  priv inner : &@rt.Conn
-  priv session : Session
-  priv coordination : &@rt.Coordination
-  priv alpn_ : String?
-  priv version_ : String
+struct TlsConn {
+  inner : &@rt.Conn
+  session : Session
+  coordination : &@rt.Coordination
+  alpn_ : String?
+  version_ : String
   /// Whether a task is writing the session's output beneath. Only one does
   /// at a time; it writes until nothing is left, so output a step adds
   /// meanwhile goes out in the same turn.
-  priv mut flushing : Bool
+  mut flushing : Bool
   /// The tasks waiting for the writer, each woken once when it ends.
-  priv waiters : Array[&@rt.Signal]
+  waiters : Array[&@rt.Signal]
   /// The failure of a write beneath that may have sent part of a record:
   /// every later write raises it, since the stream is no longer whole.
-  priv mut broken : @mttp_core.TransportError?
-  priv mut read_end : ReadEnd
-  priv mut closed : Bool
+  mut broken : @mttp_core.TransportError?
+  mut read_end : ReadEnd
+  mut closed : Bool
 }
 
 ///|

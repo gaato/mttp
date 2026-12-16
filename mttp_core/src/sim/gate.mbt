@@ -8,11 +8,11 @@ priv struct Waiter {
 ///|
 /// A FIFO counting Gate on a Driver. A waiter cancelled while queued leaves
 /// the queue; one cancelled after the handoff keeps its slot.
-pub struct SimGate {
-  priv driver : @driver.Driver
-  priv size : Int32
-  priv mut available : Int32
-  priv queue : Array[Waiter]
+struct SimGate {
+  driver : @driver.Driver
+  size : Int32
+  mut available : Int32
+  queue : Array[Waiter]
 }
 
 ///|

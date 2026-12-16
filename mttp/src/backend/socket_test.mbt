@@ -203,6 +203,23 @@ async test "socket upload with Expect waits for 100 Continue" {
 }
 
 ///|
+/// Record the real timer's budgets and completions. The short idle probe
+/// runs before the POST has any phases, including the pool reuse decision.
+priv struct ObservedTimer {
+  events : Array[String]
+  timer : @runtime.ClockTimer
+}
+
+///|
+impl @rt.Timer for ObservedTimer with fn within(self, ms, f) {
+  let started = @async.now()
+  self.events.push("started \{ms}ms")
+  let done = self.timer.within(ms, f)
+  self.events.push("\{ms}ms finished=\{done} after \{@async.now() - started}ms")
+  done
+}
+
+///|
 /// A server that closes an idle keep-alive connection, as Apache does after
 /// 5 s: the next request, a POST that may not be resent, must not be
 /// written to the closed connection (found by the interop suite).
@@ -211,14 +228,21 @@ async test "socket POST after the server closed the idle connection uses a new o
     let listener = @socket.TcpServer(@socket.Addr::parse("127.0.0.1:0"))
     defer listener.close()
     let requests = []
+    let accepts = Ref(0)
+    let closed = Ref(0)
+    let events = []
     @async.with_task_group(group => {
       group.spawn_bg(() => {
         while true {
           let tcp = listener.accept()
+          accepts.val += 1
           group.spawn_bg(() => {
             // One request per connection, answered as kept alive, then the
             // server's idle timeout closes it.
-            defer tcp.close()
+            defer {
+              tcp.close()
+              closed.val += 1
+            }
             guard tcp.read_until(b"\r\n\r\n") is Some(head) else { return }
             let head = @utf8.decode_lossy(head).to_lower()
             requests.push(head.split("\r\n").next().unwrap_or("").to_owned())
@@ -229,7 +253,10 @@ async test "socket POST after the server closed the idle connection uses a new o
           })
         }
       })
-      let backend = new_backend()
+      let backend = @backend.AsyncBackend::new(
+        config=@h1client.ClientConfig::default(),
+        timer=ObservedTimer::{ events, timer: @runtime.ClockTimer::new(), },
+      )
       defer backend.close()
       let url = "http://127.0.0.1:\{port_of(listener.local_addr())}/"
       assert_eq(
@@ -242,12 +269,33 @@ async test "socket POST after the server closed the idle connection uses a new o
         b"ok",
       )
       assert_eq(backend.idle_connections(), 1)
+      // A pause alone does not establish the peer has closed. Wait for
+      // the close, then let the connection pass the idle-probe threshold.
+      while closed.val == 0 {
+        @async.sleep(1)
+      }
+      let parked = @async.now()
       @async.sleep(300)
+      events.clear()
+      events.push("idle \{@async.now() - parked}ms")
       let post = @mttp_core.Request::post(url).body_bytes(b"x")
-      assert_eq(
-        body(backend.send(post, @mttp_core.SendOptions::default())),
-        b"ok",
-      )
+      let post = {
+        ..post,
+        attributes: post.attributes.put(@mttp_core.on_phase, event => {
+          if event is Pooled(reused~) {
+            events.push("reused=\{reused}")
+          }
+        }),
+      }
+      let response = backend.send(post, @mttp_core.SendOptions::default()) catch {
+        error =>
+          fail(
+            "POST failed: \{error}; accepts=\{accepts.val}, closes=\{closed.val}, requests=\{requests.join(", ")}; \{events.join(", ")}",
+          )
+      }
+      assert_eq(response.attributes.get(@h1client.stale_resend), None)
+      assert_eq(body(response), b"ok")
+      assert_eq(accepts.val, 2, msg=events.join(", "))
       assert_eq(requests, ["get / http/1.1", "post / http/1.1"])
       group.return_immediately()
     })

@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     container:
-      image: ghcr.io/gaato/moonbit:0.10.22-124d61d05
+      image: ghcr.io/gaato/moonbit:1.0.0-rc2-ca74ebe6d
     environment: mooncakes
     steps:
       - name: Check the registry credentials

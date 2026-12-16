@@ -13,9 +13,7 @@ import {
 // Errors
 
 // Types and methods
-pub struct H3Backend {
-  // private fields
-}
+type H3Backend
 pub fn H3Backend::close(Self) -> Unit
 pub fn H3Backend::connections(Self) -> Int32
 pub fn H3Backend::new(trust? : @trust.Trust, config? : @h1client.ClientConfig, max_connection_age_ms? : Int32, early_data? : Bool, clock? : &@rt.Clock, timer? : &@rt.Timer, coordination? : &@rt.Coordination) -> Self
