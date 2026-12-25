@@ -10,5 +10,5 @@ supported_targets = "js"
 
 import {
   "gaato/mttp@0.6.0",
-  "gaato/mttp_core@0.4.0",
+  "gaato/mttp_core@0.4.1",
 }
