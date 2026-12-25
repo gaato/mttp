@@ -289,6 +289,14 @@ pub fn[T, H, M] Out::and_header(
 }
 
 ///|
+/// Outside the generic `Out::docs` for the same reason as
+/// `multipart_location`.
+let invalid_accept : String = "Invalid Accept"
+
+///|
+let not_acceptable : String = "Not Acceptable"
+
+///|
 /// Returns metadata for each declared output variant.
 pub fn[T, M] Out::docs(self : Out[T, M]) -> Array[VariantDoc] {
   let docs = self.variants.map(v => {
@@ -308,10 +316,10 @@ pub fn[T, M] Out::docs(self : Out[T, M]) -> Array[VariantDoc] {
   })
   if self.negotiate {
     docs.push(
-      VariantDoc::new(400, headers=["vary"], description="Invalid Accept"),
+      VariantDoc::new(400, headers=["vary"], description=invalid_accept),
     )
     docs.push(
-      VariantDoc::new(406, headers=["vary"], description="Not Acceptable"),
+      VariantDoc::new(406, headers=["vary"], description=not_acceptable),
     )
   }
   docs
