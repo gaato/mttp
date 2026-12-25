@@ -9,10 +9,11 @@ never does.
 
 ### Fixed
 
-- Multipart endpoints declared as top-level values work on js with MoonBit
-  1.0.0-rc3. The compiler could initialize `multipart_body`'s body location
-  after the endpoint that uses it, and serving or documenting that endpoint
-  threw a `TypeError`.
+- Multipart and SSE endpoints declared as top-level values work on js with
+  MoonBit 1.0.0-rc3. The compiler could initialize a constant of
+  `multipart_body` or `sse_body_out` after the endpoint that uses it. Serving
+  or documenting a multipart endpoint then threw a `TypeError`, and an SSE
+  endpoint could lose its media type.
 
 ## [0.4.0] - 2026-12-16
 

@@ -768,6 +768,11 @@ pub fn[T] sse_out(
 }
 
 ///|
+/// Outside the generic `sse_body_out` for the same reason as
+/// `multipart_location`.
+let event_stream_media_type : String? = Some("text/event-stream")
+
+///|
 /// Streams events whose `data` is the body codec's encoding of each value,
 /// read as UTF-8 text; a client decodes `data` with the same codec. `meta`
 /// gives each value its `id`, event name and `retry`, as for `sse_out`. An
@@ -860,7 +865,7 @@ pub fn[T] sse_body_out(
     status_of: None,
     dynamic_media: false,
     matches: _ => true,
-    media_type: Some("text/event-stream"),
+    media_type: event_stream_media_type,
     schema: Some(@schema.string.schema()),
     item_schema: Some(event_schema),
     headers: [],
