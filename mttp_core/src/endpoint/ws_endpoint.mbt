@@ -136,6 +136,11 @@ pub fn[S, I, In, Out] WsEndpoint::tag(
 }
 
 ///|
+/// Outside the generic `WsEndpoint::doc` for the same reason as
+/// `multipart_location`.
+let switching_protocols : String = "Switching Protocols"
+
+///|
 /// Returns handshake metadata and separate message schemas. Router.docs()
 /// collects the same value; OpenAPI projects only the handshake.
 pub fn[S, I, In, Out] WsEndpoint::doc(
@@ -143,7 +148,7 @@ pub fn[S, I, In, Out] WsEndpoint::doc(
 ) -> EndpointDoc {
   {
     ..self.handshake.doc(),
-    outputs: [VariantDoc::new(101, description="Switching Protocols")],
+    outputs: [VariantDoc::new(101, description=switching_protocols)],
     websocket: Some({
       incoming: self.incoming.map(c => c.schema()),
       outgoing: self.outgoing.map(c => c.schema()),
