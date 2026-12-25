@@ -1,12 +1,12 @@
 # mttp design
 
-**Status: rebuilt on 2026-11-08.** The design accepted on 2026-10-24 was implemented on branch `ccr-eae554e2-r0xapl-u1` (PR #2, head `1ea1b3b`). The 2026-11-08 decisions in §0.1 split its lower half into a stable, separately versioned `gaato/http` 0.6, rename the I/O module to `gaato/http-async`, and move the runtime to `moonbitlang/core/async` now. Where an older passage disagrees with §0.1, §0.1 wins. On 2026-11-11 the family took its final form (§0.0): gaato/http folded into gaato/mttp, gaato/http-async became gaato/mttp_async with the app's entry, and §0.0 wins over everything below it. On 2026-11-12 the names moved (§0.0, "Names"): the core is gaato/mttp_core and the app module gaato/mttp.
+This document holds the design of the mttp modules and the reasons for it. §3 to §5 are the current design. §0 and §9 record decisions in the order they were made: where they disagree, §0.0 wins over §0.1, and §0.1 over §0.2 and §9. Numbers of removed chapters are not reused, so references to the others stay valid.
 
-PR #2 is the **reference branch**: its code, tests and measurements are the source for the rebuild, component by component (§7.2), but it is not merged. Its status notes (`design/implementation-status.md`, `design/validation.md`) describe that branch and are not carried over. The contracts of its two follow-up documents (portable engines; typed responses) are folded into this document: §5.11 (layers), §4.4 and §4.7 (Result-based responses), CONTRACT.md (ports and attempts).
+The code before the rebuild of 2026-11-08 is commit `1ea1b3b`, the head of the closed [PR #2](https://github.com/gaato/mttp/pull/2) (`git fetch origin refs/pull/2/head`). §9 and §10 cite it as "PR #2".
 
-Items still marked **[needs-prototype]** are settled during implementation; remaining **[proposed]** items are the defaults. Public signatures are generated in each package's `.mbti` file once the package lands; the sketches here are the intent.
+Items still marked **[needs-prototype]** are settled during implementation; remaining **[proposed]** items are the defaults. The public signatures are in each package's `pkg.generated.mbti`; the sketches here show the intent.
 
-> **Note on paths and history.** §10 records facts verified in October 2026 with prototypes built in a temporary session directory (`wf2/*`, `wf3/rev`, `v4/*`), on moonc 0.10.16 and 0.10.17, before core/async shipped. Those prototypes are kept as sources on branch `ccr-eae554e2-r0xapl-seeds` (and `wf3/rev` as `design/prototype/` on `ccr-eae554e2-r0xapl-prototype`, commit 105d062). Package names in §10 (`mttp-net`, `@model`, `@clock`) are the names of the time; §4 gives the current ones.
+> **Note on paths and history.** §10 records facts verified in October 2026 with prototypes built in a temporary session directory (`wf2/*`, `wf3/rev`, `v4/*`), on moonc 0.10.16 and 0.10.17, before core/async shipped. Those prototypes are kept as sources on branch `ccr-eae554e2-r0xapl-seeds` (and `wf3/rev` as `design/prototype/` in commit `105d062`). Package names in §10 (`mttp-net`, `@model`, `@clock`) are the names of the time; §4 gives the current ones.
 
 | Prototype | Path (under the October session's scratchpad) | Result |
 |---|---|---|
@@ -80,7 +80,7 @@ versioned release note. Source differences determine the adoption below:
 
 ### 0.0 Final form (2026-11-11)
 
-Decided by the owner on 2026-11-11 after a review from first principles; the module names were changed on 2026-11-12 ("Names" below). Where §0.1, §0.2 or a later section disagrees, this section wins. Sections 1–6 already use the names below; §7–§10 are kept as records of the rebuild and keep the names of their time.
+Decided by the owner on 2026-11-11 after a review from first principles; the module names were changed on 2026-11-12 ("Names" below). Where §0.1, §0.2 or a later section disagrees, this section wins. Sections 1–6 use the names below; §9 and §10 are records and keep the names of their time.
 
 **Criteria.** Every structural choice follows from these; a change is reopened only when one of them is found broken or a new fact appears.
 
@@ -129,7 +129,6 @@ Decided by the owner on 2026-11-11 after a review from first principles; the mod
 - **0-RTT over HTTP/3** (2026-11-26). The maintainer decided to put it in before the first release, asked whether to leave it until someone asked; the design is this record's author's. Off by default on both ends (`ServerQuic::from_pem(early_data?)`, `H3Backend::new(early_data?)`, and the root `serve` and `backend`), since early data gives up replay protection (RFC 9001, section 9.2) and a deployment chooses that. Server: one ticket per connection, stamped with the QUIC version and the connection's settings, since early data obeys the limits of the connection the ticket came from (RFC 9000, section 7.4.1), so a server whose settings changed resumes with a full handshake; OpenSSL's replay protection takes each ticket once from its session cache (at most 4096); the HTTP/3 layer is made with the 1-RTT keys, before the handshake completes, so 0-RTT requests find it (ngtcp2's examples do so); a request whose stream carried 0-RTT data reaches a handler only with a safe method (RFC 9110, section 9.2.1), marked `early_data`, and any other is answered 425 Too Early (RFC 8470, section 5.2), which also covers servers spread over processes that share no ticket cache. Client: each origin's latest ticket and the server's transport parameters, with the address its connection used, for one resumption (at most 256 origins); a resumed connection takes requests at once, but only safe ones with a body in memory go before the handshake, and a request whose early data the server rejected (its streams are discarded, and their IDs reused, so they leave the connection's map at once) or that it answered 425 is sent again once after the handshake, as RFC 8470, section 4.2 asks of a client; it is replayable by construction. On rejection the HTTP/3 layer, built over 0-RTT, is made again over 1-RTT (ngtcp2's examples do so). The first backend test found the server rejecting every early request after a closed connection: OpenSSL takes an SSL freed without a TLS shutdown for a bad session and drops it from the cache, where its replay protection needs the ticket, and QUIC never shuts TLS down; a completed handshake's session is now marked shut down before it is freed. The test of the POST that waits for the handshake cannot tell the wait from the server's 425 and the resend that follow without it (the answer is the same); the wait saves a round trip, and the server's 425 is what keeps a replay from repeating the POST. The 425 resend test fails without the resend. Codex's review of #61 found two faults of one root, 0-RTT paths added around `try_send` without its invariants: the resend made a new attempt timer, so a request sent again took a whole deadline afresh, and a request waiting for the handshake could be cancelled before the defer that gives back its connection reservation was registered, leaking it. The resend now runs within the attempt it began in (`send_within` with the first timer, the wait for the handshake included), and the reservation's cleanup is registered before any wait; the leak has no test of its own (it shows only as a connection never idle). The deadline's test found a third fault: with connections retiring at once, the resend dialed a new connection, resumed with a fresh ticket, went early again, got 425 again, and never ended. RFC 8470, section 4.2 asks for the resend after the handshake, so a request sent again never goes in early data; its test fails without that. Its next review found the same root once more: a connection resumed in 0-RTT was handed back before its handshake, outside the dial's one-second budget, so an origin that stopped answering QUIC (a network that drops UDP) kept its requests waiting, and `backend(http3=true)`, which falls back to TCP only on a dial that gave up, never did. An early connection now has its handshake deadline at the dial's budget, kept by its reader; past it the connection fails as declined, and the request, safe to repeat by construction, is left to the backend behind (the origin remembered as without QUIC, as after a failed dial). Its test, against a port that drops every datagram, hangs without it. Not done: early data over HTTP/2 (TLS 1.3 early data over TCP; h2client reuses connections, so it would save less).
 - **Trailer fields** (2026-11-26). The maintainer decided to put them in before the first release of gaato/mttp_ng, asked when this record's author offered to leave them until someone asked, and on the author's word that they would change mttp_core's Request and Response. They did not have to: the author then carried them on the body, as hyper (`Frame::trailers` in `http_body`) and Go (`Response.Trailer`, filled at EOF) do, since a trailer section belongs to the body it follows and arrives only after it. `BodyStream` gained `trailers()`, a method with a default (as `Backend::close` has one), so every implementation outside the module compiles unchanged, and the release is additive. Rules (CONTRACT.md, BodyStream rule 7): a stream gives its trailers once it returned EOF and keeps them after `close` (TakenStream closes its source at EOF); a sender sends a stream's after its last byte, HTTP/1.1 only in the last chunk of a chunked body; a section a sender cannot carry (the fields h1's decoder refuses as smuggling, and over HTTP/2 and HTTP/3 the connection-specific ones and TE) fails the message as a producer's failure does rather than end it as whole; and a wrapper that passes a body through passes them on. The wrappers that did so were found by listing every `BodyStream` implementation and every `StreamBody::new` (29 implementations): the router's and endpoint's ownership and limit wrappers, the fault injector, the codings (a content coding covers the bytes, RFC 9110, section 8.4) and the server's response lease delegate; streams that make their own bytes (multipart, SSE events, buffered bytes, files, fetch) have none. `httpcache` stores bodies as bytes, so a response that had trailers is not stored rather than served without them on a hit. Over HTTP/2 and HTTP/3 the body queue keeps the trailer section to send, and its data callback ends the body with NO_END_STREAM and submits it (nghttp2 and nghttp3 allow both within the callback); received sections after the head are the stream's trailers (HTTP/3's trailer callbacks are now the header ones, under the same bound, where they dropped the fields), and a head that came with its trailers and no body becomes an empty body that carries them. Tested both ways over HTTP/1.1 in each engine, over HTTP/2 and HTTP/3 between this module's client and server, and with node:http2 over HTTP/2 and its HTTP/1.1 fallback; a section that cannot be sent fails the upload in phase Body, cuts the HTTP/1.1 response before its last chunk, and resets an HTTP/2 or HTTP/3 stream. Codex's review of #60 found the encoding wrapper exposing its source's trailers while it still had the gzip footer to hand out. Its root was every wrapper's: each took its source's end for its own, though a wrapper's end may come later (an encoder or decoder with bytes left) or not at all (TakenStream refuses a stream shorter than its declared length at its end, and the trailers showed on the failed body), and `Body::trailers` read the source beneath the taken stream, past its checks. Each wrapper now gives trailers only once it returned EOF itself, and `Body::trailers` asks the stream that `take` handed out; the encoder's white-box test fails without its own check. Not done: the JavaScript fetch backend and Workers server (fetch exposes no trailers), and a request's `TE: trailers`, which the caller sets (h2client and h3client pass it on, as RFC 9113, section 8.2.2 allows).
 
-
 ### 0.1 Rebuild (2026-11-08)
 
 Made by the user on 2026-11-08. They supersede the 2026-10-24 rows marked † in §0.2 and anything below that says otherwise.
@@ -145,10 +144,10 @@ Made by the user on 2026-11-08. They supersede the 2026-10-24 rows marked † in
 | Metadata | Request and response metadata stay `Attributes` with typed keys. MoonBit has no TypeId, so a type-keyed map in the style of hyper's Extensions cannot be built soundly. | — |
 | Compression | Engines move raw bytes only. Decoding is the `@codings.Decompress` Backend wrapper, encoding the `@codings.compress` Handler wrapper, both in http-async. Bounds are two-level: the engine counts wire bytes, the mttp Client counts decoded bytes (§5.2). RFC 9842 dictionaries ride on the same wrappers: `Decompress` given a `@dictionary.DictionaryStore` (mttp_core, I/O-free, with `cache`, `urlpattern` and `sf` beneath it), and `dictionary_compress`, a superset of `compress`. | C-13 (`decompress` option) |
 | Experimental packages | A stable module may hold experimental packages. They declare `options(experimental: true)` in moon.pkg, and every importer opts in by listing them, as in `options("allow-experimental-packages": ["gaato/http/h1client"])` (list form only; `true` is refused by the gate; the workspace PR confirms the list form). gaato/http's `h1client`, `h1server` and `driver` start experimental, and so do mttp's endpoint layer, router, apispec and openapi. | principle 8 (old) |
-| PRs | **PR #2 is superseded** by a stack of PRs from `main`, each ≲ 5k lines and passing every gate on its own (§7.1). They merge after the gates pass and the Codex review findings are resolved. PR #2 is closed with a link to the stack; its branch stays as the reference. Nothing is published from the PRs; publishing is a separate, owner-approved step: the train of §8.2, and since 2026-11-12 a pushed release tag (§5.8). | §0.2 "PRs" (kept in spirit) |
-| Rewrite or keep | Chosen per component by quality, from "move as is" to "rewrite" (§7.2). Starting from zero is allowed where the reference is weak. | — |
+| PRs | **PR #2 is superseded** by a stack of PRs from `main`, each ≲ 5k lines and passing every gate on its own. They merge after the gates pass and the Codex review findings are resolved. PR #2 is closed with a link to the stack; its head, commit `1ea1b3b`, stays as the reference. Nothing is published from the PRs; publishing is a separate, owner-approved step, since 2026-11-12 a pushed release tag (§5.8). | §0.2 "PRs" (kept in spirit) |
+| Rewrite or keep | Chosen per component by quality, from "move as is" to "rewrite". Starting from zero is allowed where the reference is weak. | — |
 | Toolchain | 1.0.0-rc2+ca74ebe6d, pinned. The `%async` intrinsics used by the Driver exist in 0.10.20 and are confined to one file (§5.6). When the pin moves, each module's changelog entry for that release says whether its previous release still builds on the new toolchain and on which targets, checked by building it from the registry: a downstream module otherwise meets a compile error inside our package with no pointer to the fix (requesto met `ConnIo` on gaato/mttp 0.4.0 under 0.10.21). | §5.6 toolchain pins |
-| OpenAPI version | (2026-11-11) **3.1 now, ready for 3.2.** Code generators cannot read 3.2 yet: openapi-generator's parser, swagger-parser 2.1.48, rejects a 3.2 document, and Redoc reads up to 3.1. A document other languages cannot generate clients from loses the point of one definition for server, client and docs. Ready for 3.2 means each sequential item is already described in 3.2's shape: an SSE event is `x-oai-itemSchema` (the OpenAPI Initiative's registered extension for `itemSchema` before 3.2) with string `event`/`data`/`id`, integer `retry` and the JSON payload as `contentSchema` of `data`. Moving to 3.2 renames that member to `itemSchema` and changes the version field. | P-11 (3.1-only needs-user-input), the OpenAPI half of open question 2 (§12), `x-mttp-sse-data-schema` |
+| OpenAPI version | (2026-11-11) **3.1 now, ready for 3.2.** Code generators cannot read 3.2 yet: openapi-generator's parser, swagger-parser 2.1.48, rejects a 3.2 document, and Redoc reads up to 3.1. A document other languages cannot generate clients from loses the point of one definition for server, client and docs. Ready for 3.2 means each sequential item is already described in 3.2's shape: an SSE event is `x-oai-itemSchema` (the OpenAPI Initiative's registered extension for `itemSchema` before 3.2) with string `event`/`data`/`id`, integer `retry` and the JSON payload as `contentSchema` of `data`. Moving to 3.2 renames that member to `itemSchema` and changes the version field. | P-11 (3.1-only needs-user-input), the OpenAPI half of open question 2, `x-mttp-sse-data-schema` |
 
 ### 0.2 Original decisions (2026-10-24)
 
@@ -183,7 +182,7 @@ Made by the user on 2026-10-24; they superseded the corresponding [needs-user-in
 1. **sttp's split of responsibilities, not its types.** The layers are vocabulary, client, endpoint description, interpreters and spec model.
 2. **Sans-IO by default.** Only `gaato/mttp` touches sockets, the event loop, TLS or JS host objects. gaato/mttp_core is runtime-free; their async code is tested through the runtime-free Driver (`@driver.run_sync`).
 3. **Injected nondeterminism.** Clock, Timer, Gate, Dialer, Coordination and randomness are always passed in. No code reads wall time or calls a global RNG.
-4. **Bounded by default; refuse rather than degrade.** Every bound has a RESOURCE_BOUNDS row naming a test (§7.1).
+4. **Bounded by default; refuse rather than degrade.** Every bound has a RESOURCE_BOUNDS row naming a test (§5.2).
 5. **Transport failures carry their phase.** `is_unsent` decides whether a non-idempotent request may be resent.
 6. **One mechanism per concern.** One sending path (`Client::send`), one wrapper form (a `Backend` struct, or `from_fn`), one attempt deadline, one bucket channel, one body direction (pull), one response type for both directions, one definition checker, one framing function for both engines. §5.10 lists the mechanisms that were removed.
 7. **Codegen is optional.** Generated code is code a person could write by hand.
@@ -199,13 +198,15 @@ Made by the user on 2026-10-24; they superseded the corresponding [needs-user-in
 
 | Module | Kind | Depends on | Why it is a module (principle 8) |
 |---|---|---|---|
-| `gaato/mttp_core` 0.1 | the runtime-free core; wasm-gc, wasm, js, native | moonbitlang/core only; never `core/async*` or `core/compress*` | (a) Libraries depend on it without taking the runtime or the codecs. |
-| `gaato/mttp` 0.3 | the only I/O module and the app's entry; native, wasm, js | gaato/mttp_core, moonbitlang/core (incl. `core/async`, opted in), gaato/codec_bytes, gaato/deflate, gaato/brotli, gaato/zstd | (a) External dependencies (codecs) and the one runtime. |
-| `gaato/mttp_digest` 0.3 | Digest authentication wrapper | gaato/mttp_core, moonbitlang/x | (a) Crypto dependency; it must not reach every mttp consumer. |
-| `gaato/mttp_ng` 0.0 | HTTP/2 and HTTP/3 clients and servers; native | gaato/mttp_core, gaato/mttp, the system's nghttp2, nghttp3, ngtcp2 and OpenSSL | (a) System libraries no other user needs (§0.0, 2026-11-23). |
-| `gaato/mttp-gen` | tool, **later** | moonbitlang/parser | A tool, installed with `moon install`, never listed in any moon.mod (F51). Dropped until a consumer needs it. |
+| `gaato/mttp_core` | the runtime-free core; wasm-gc, wasm, js, native | moonbitlang/core only; never `core/async*` or `core/compress*` | (a) Libraries depend on it without taking the runtime or the codecs. |
+| `gaato/mttp` | HTTP/1.1 I/O and the app's entry; native, wasm, js | gaato/mttp_core, moonbitlang/core (incl. `core/async`), gaato/codec_bytes, gaato/deflate, gaato/brotli, gaato/zstd | (a) External dependencies (codecs) and the one runtime. |
+| `gaato/mttp_digest` | Digest authentication wrapper; all four targets | gaato/mttp_core, moonbitlang/x | (a) Crypto dependency; it must not reach every mttp consumer. |
+| `gaato/mttp_ng` | HTTP/2 and HTTP/3 clients and servers; native | gaato/mttp_core, gaato/mttp, the system's nghttp2, nghttp3, ngtcp2 and OpenSSL | (a) System libraries no other user needs (§0.0, 2026-11-23). |
+| `gaato/mttp_schemagen` | tool; wasm | moonbitlang/parser, moonbitlang/lexer | Generates `schema` codecs from annotated types (§4.12). Run with `moonx`, never listed in a consumer's moon.mod (F51), and kept out of `moon.work` so the parser cannot change the libraries' dependency graph. |
 
-Unpublished members of the workspace (`moon.work`): `conformance` (corpora, ledgers, cross-layer e2e suite), `examples` (`get`, `serve`, `fetch`) and `benchmarks`. Socket and adversarial suites live inside gaato/mttp's own packages as native/wasm tests.
+`scripts/modules.tsv` is the list the gates read. Versions are in each `moon.mod`.
+
+Unpublished: `conformance` (corpora from other projects), `examples`, `interop` and `interop_ng` (third-party clients and servers), `fuzz` and `fuzz_ng`, and `benchmarks`. Socket and adversarial suites live inside gaato/mttp's own packages as native/wasm tests.
 
 Retired or replaced paths:
 
@@ -225,41 +226,44 @@ Retired or replaced paths:
 
 All build on all four targets. "Status" is the package's stability inside the stable module.
 
-| Package | Status | Responsibility | Source in PR #2 |
-|---|---|---|---|
-| root `@mttp_core` | stable | Method, Headers, Url (WPT parser), Request/Response (+ heads), Body/StreamBody/BodyStream, TransportError (Kind, Phase, `is_unsent`), Attributes, Handler, URL/form/date helpers. **New:** `trait Backend`, `SendOptions`, `BodyTiming` (§4.2) | `mttp/model`; Backend from `mttp/client` |
-| `rt` | stable | Port traits: Clock, Timer, Gate, Conn, Dialer, Signal, Coordination; `default_random` | `mttp/clock`, `mttp/conn` |
-| `attempt` | stable | What SendOptions promise for one attempt, for every Backend: `AttemptTimer` (attempt deadline and per-phase limits, checked when a phase starts), `PhaseLimits`, `BodyBudget`, `body_limit` (2026-11-22) | h1client's private PhaseTimer and body count |
-| `h1` | stable | Sans-IO HTTP/1.1 codec: HeadDecoder, `scan_head`, `parse_request_head`/`parse_response_head` returning named structs `ParsedRequest`/`ParsedResponse`, framing, ChunkedDecoder, wire writers, `Limits`, `ParseError` | `mttp/h1` |
-| `h1client` | stable | Client connection engine: pool, slots, wire, body, deadlines, proxy CONNECT and NO_PROXY. `Client::new(dialer~, clock~, timer~, coordination~, config~ : ClientConfig)` and `impl @mttp_core.Backend` | `mttp-net/internal/h1client`, `mttp-net/h1/client` |
-| `h1server` | stable | `serve_conn` (one accepted connection, `scheme~` added), `ServerLimits`, `ServerConfigError` (validation only) | `mttp-net/internal/h1server`, `mttp-net/h1`, `mttp-net/h1/server` |
-| `internal/control` | internal | Persistent pure state machines: admission, pool metadata, peer EOF/failure, listener lifecycle | `mttp-net/internal/control` |
-| `driver` | experimental | Runtime-free deterministic scheduler: `run_sync`, `Driver`, tasks, virtual timers; the only file with `%async` intrinsics | `mttp/testing/driver` |
-| `sim` | stable | Port doubles and contract checks: SimConn (`pair`), ScriptedConn, ScriptedDialer, SimCoordination, FakeClock, SimClock, SimGate, Feed, quickcheck generators, `check_splits`, **new** `check_conn`, and the Backend/BodyStream/Coordination contract checkers | `mttp/testing/conn`, `mttp/clock/fake`, `mttp/testing/feed`, `mttp/testing/gen`, the checkers of `mttp/testing` |
-| `internal/form`, `internal/text` | internal | Form and UTF-8 helpers behind the root's public functions | `mttp/internal/*` |
+| Package | Status | Responsibility |
+|---|---|---|
+| root `@mttp_core` | stable | Method, Headers, Url (WPT parser), Request/Response (+ heads), Body/StreamBody/BodyStream, TransportError (Kind, Phase, `is_unsent`), Attributes, Handler, URL/form/date helpers. `trait Backend`, `SendOptions`, `BodyTiming` (§4.2) |
+| `rt` | stable | Port traits: Clock, Timer, Gate, Conn, Dialer, Signal, Coordination; `default_random` |
+| `attempt` | stable | What SendOptions promise for one attempt, for every Backend: `AttemptTimer` (attempt deadline and per-phase limits, checked when a phase starts), `PhaseLimits`, `BodyBudget`, `body_limit` (2026-11-22) |
+| `h1` | stable | Sans-IO HTTP/1.1 codec: HeadDecoder, `scan_head`, `parse_request_head`/`parse_response_head` returning named structs `ParsedRequest`/`ParsedResponse`, framing, ChunkedDecoder, wire writers, `Limits`, `ParseError` |
+| `h1client` | stable | Client connection engine: pool, slots, wire, body, deadlines, proxy CONNECT and NO_PROXY. `Client::new(dialer~, clock~, timer~, coordination~, config~ : ClientConfig)` and `impl @mttp_core.Backend` |
+| `h1server` | stable | `serve_conn` (one accepted connection, `scheme~` added), `ServerLimits`, `ServerConfigError` (validation only) |
+| `internal/control` | internal | Persistent pure state machines: admission, pool metadata, peer EOF/failure, listener lifecycle |
+| `driver` | experimental | Runtime-free deterministic scheduler: `run_sync`, `Driver`, tasks, virtual timers; the only file with `%async` intrinsics |
+| `sim` | stable | Port doubles and contract checks: SimConn (`pair`), ScriptedConn, ScriptedDialer, SimCoordination, FakeClock, SimClock, SimGate, Feed, quickcheck generators, `check_splits`, `check_conn`, and the Backend/BodyStream/Coordination contract checkers |
+| `ws`, `ws/frame`, `ws/handshake` | stable | WebSocket sessions over the ports, RFC 6455 frames, and the opening handshake (§4.13) |
+| `internal/form`, `internal/text` | internal | Form and UTF-8 helpers behind the root's public functions |
+| `internal/number`, `internal/sha1` | internal | Proved Content-Length and chunk-size arithmetic for `h1`; SHA-1 for `ws/handshake` |
 
 The root package's alias is `@mttp_core`, so it no longer collides with `moonbitlang/core/async/http`'s `@http`.
 
 ### 3.3 Packages of gaato/mttp: I/O and the app's entry
 
-core/async is not experimental after MoonBit 0.10.22 (core of 2026-11-23), so its importers list no opt-in; until then each listed the exact core/async packages it used in `allow-experimental-packages`.
+| Package | Targets | Responsibility |
+|---|---|---|
+| `runtime` | native, wasm, js | AsyncClock (`@async.sleep`, `now`), ClockTimer (task group + `spawn_bg`), SemaphoreGate (`@semaphore`), RuntimeCoordination (`Cond`), `with_timeout_opt`, VirtualClock, NoQuiescence |
+| root | native, wasm, js | The app's entry: `run`, `client()`, re-exports of the vocabulary and the client API (§0.0) |
+| `trust` | native, wasm, js | `Trust { System; Insecure; PemFile(String) }`, shared by socket dialers and the cross-target backend constructor; ignored by JS fetch |
+| `conn` | native, wasm | `TcpDialer`: `Tcp::connect_to_host`, then `Tls::client(ConnIo(&Conn), host~, trust~)`, so TLS also runs inside a CONNECT tunnel. Trust comes from the `trust` package; no core type is exposed. `internal/socketconn` adapts a Tcp/Tls to `&@rt.Conn` |
+| `server` | native, wasm | Listener: TcpServer accepts and hands each connection to `@h1server.serve_conn`. Bind and accept failures are `ListenError` |
+| `files` | native, wasm | `static_files(root, prefix?, cache_control?, index?)`: a Handler serving a directory's regular files over core/async's `fs`, streamed in 64 KiB slices; segments starting with `.` (dot segments, hidden files) refused and real paths kept below the root's |
+| `backend` | native, wasm, js | One type, `AsyncBackend`: on native/wasm the h1client engine + TcpDialer + Decompress; on js `fetch` over core's js_async. `impl @mttp_core.Backend` |
+| `codings` | native, wasm, js | Bounded ContentDecoder/ContentEncoder, coding plans, negotiation; `Decompress` (Backend wrapper) and `compress` (Handler wrapper) |
+| `fetch` | js | Host-neutral `fetch_handler(handler)(req, background)` |
+| `ws` | native, wasm, js | `connect` and `connector`: the client side of a WebSocket over the sockets or a JS host's WebSocket, with permessage-deflate on native/wasm (§4.13) |
+| `internal/*` | native, wasm | `socketconn` (above), `control` (the listener's pure states), `testtls` (a TLS server for the tests) |
 
-| Package | Targets | Responsibility | Source in PR #2 |
-|---|---|---|---|
-| `runtime` | native, wasm, js | AsyncClock (`@async.sleep`, `now`), ClockTimer (task group + `spawn_bg`), SemaphoreGate (`@semaphore`), RuntimeCoordination (`Cond`), `with_timeout_opt`, VirtualClock, NoQuiescence | `mttp-net/runtime` (rewritten) |
-| root | native, wasm, js | The app's entry: `run`, `client()`, re-exports of the vocabulary and the client API (§0.0) | new in the final form |
-| `trust` | native, wasm, js | `Trust { System; Insecure; PemFile(String) }`, shared by socket dialers and the cross-target backend constructor; ignored by JS fetch | moved from the root (formerly from `conn`) |
-| `conn` | native, wasm | `TcpDialer`: `Tcp::connect_to_host`, then `Tls::client(ConnIo(&Conn), host~, trust~)`, so TLS also runs inside a CONNECT tunnel. Trust comes from the `trust` package; no core type is exposed. `internal/socketconn` adapts a Tcp/Tls to `&@rt.Conn` | `mttp-net/conn`, `mttp-net/internal/socketconn` (rewritten) |
-| `server` | native, wasm | Listener: TcpServer accepts and hands each connection to `@h1server.serve_conn`. Bind and accept failures are `ListenError` | `mttp-net/server` (rewritten; tests kept) |
-| `files` | native, wasm | `static_files(root, prefix?, cache_control?, index?)`: a Handler serving a directory's regular files over core/async's `fs`, streamed in 64 KiB slices; segments starting with `.` (dot segments, hidden files) refused and real paths kept below the root's | new after the 2026-11-11 trial |
-| `backend` | native, wasm, js | One type, `AsyncBackend`: on native/wasm the h1client engine + TcpDialer + Decompress; on js `fetch` over core's js_async. `impl @mttp_core.Backend` | `mttp-net/backend` |
-| `codings` | native, wasm, js | Bounded ContentDecoder/ContentEncoder, coding plans, negotiation; **new** `Decompress` (Backend wrapper) and `compress` (Handler wrapper) | `mttp-net/codings` |
-| `fetch` | js | Host-neutral `fetch_handler(handler)(req, background)` | `mttp-net/fetch` |
-| `hosts` | js | JS entry shims for Workers, Fastly, Vercel, Deno, Bun and AWS Lambda URLs | `mttp-net/fetch` host shims |
+`mttp/hosts/*.mjs` are not a package: JS entry shims for Workers, Fastly, Vercel, Deno, Bun and AWS Lambda URLs, over `fetch`.
 
 ### 3.4 Packages of gaato/mttp_core: client, schema and endpoint layer; gaato/mttp_digest
 
-All of gaato/mttp_core builds on all four targets. The tiers of the 2026-10-24 design (v0.1–v0.4) are all in gaato/mttp_core; the endpoint layer graduated from experimental on 2026-11-11 (§0.0).
+All of gaato/mttp_core builds on all four targets. Only `driver` is experimental.
 
 | Package | Responsibility | sttp/tapir counterpart |
 |---|---|---|
@@ -267,21 +271,25 @@ All of gaato/mttp_core builds on all four targets. The tiers of the 2026-10-24 d
 | `sse` | SseEvent, incremental SseParser, encoder | sttp-model sse |
 | `multipart` | Writer with MultipartError and streaming parts; boundary from injected randomness | sttp-model Part |
 | `cookie` | RFC 6265 CookieJar (clock injected); Set-Cookie helpers | CookieWithMeta + storage |
-| `sf` | RFC 9651 Structured Field Values: parse and serialize Lists, Dictionaries and Items | (new) |
-| `urlpattern` | WHATWG URL patterns without regular expressions, matched by an automaton | (new) |
-| `cache` | RFC 9111 freshness and age, RFC 5861 stale-while-revalidate and stale-if-error, as pure functions | (new) |
-| `dictionary` | RFC 9842 Use-As-Dictionary and the client's bounded, partitioned DictionaryStore | (new) |
+| `sf` | RFC 9651 Structured Field Values: parse and serialize Lists, Dictionaries and Items | — |
+| `urlpattern` | WHATWG URL patterns without regular expressions, matched by an automaton | — |
+| `cache` | RFC 9111 freshness and age, RFC 5861 stale-while-revalidate and stale-if-error, as pure functions | — |
+| `dictionary` | RFC 9842 Use-As-Dictionary and the client's bounded, partitioned DictionaryStore | — |
 | `client` | RequestPlan/ResponsePlan with Buffered/Streaming modes, Result readers, ResponseFailure, Client (the policy loop), RetryPolicy and typed decisions, RateLimiter, Paginator, FollowRedirects (+ its config), `from_fn`, Retry-After and Link helpers | client4 core, wrappers, RetryWhen |
 | `client/retry` | Retry decisions as data | RetryWhen |
 | `client/ratelimit` | WindowLimiter, Pace, GlobalWindow, LimitScope, rate_limit_headers | — |
 | `client/cookies` | The `Cookies` Backend wrapper | client4 cookie handling |
+| `client/httpcache` | `HttpCache`, a private response cache as a Backend wrapper | CachingBackend |
+| `representation` | Preconditions, ranges and Accept negotiation as pure functions | tapir files, NotAcceptableInterceptor |
 | `testing` | BackendStub (`expect`/`when`/`sent`/`verify`), Canned, Recorded, `fail_sends` | client4 testing |
 | `schema` | Schema (JSON Schema 2020-12 + defs), Issue, DecodeFailure, Validator, TextCodec, JsonCodec, BodyCodec | tapir Codec, Schema, Validator |
 | `endpoint` | Inputs, outputs, declared errors, Endpoint builders with a response mode, server dispatch, client interpreter, definition checker | tapir core + interpreters |
 | `endpoint/testkit` | `when_endpoint`, `verify` | tapir stub / verifier |
 | `router` | Router, ServerOptions, Middleware, problem+json, CORS, `impl @mttp_core.Backend for Router` | tapir server core + stub server |
 | `apispec`, `openapi` | Typed OpenAPI model (3.1 fields, plus 3.2's left unset); `to_openapi`, `docs_endpoint`, `check_documented` | sttp-apispec, tapir openapi-docs |
+| `apispec/diff` | Compatibility comparison of two OpenAPI documents | sttp-apispec comparator |
 | `internal/form`, `internal/text` | Helpers for schema, which imports no HTTP vocabulary | — |
+| `internal/window` | Window arithmetic shared by the client limiter and the server's `rate_limit` | — |
 
 `gaato/mttp_digest` (root package): `DigestScheme` as an origin-scoped Backend wrapper, ported from requesto.
 
@@ -315,40 +323,63 @@ moonbitlang/core
    │
    ▼
 gaato/mttp_core  (core only; wasm-gc, wasm, js, native)        (A ──► B means "A imports B")
-   rt                          (core only)
-   root (@mttp_core) ──► internal/form, internal/text
-   h1 ──► root
+   internal/text, number, sha1, window     (no imports)
+   internal/form ──► internal/text
    internal/control            (core only; no async, no mut, no Ref)
-   h1client ──► root, rt, h1, internal/control
-   h1server ──► root, rt, h1, internal/control
+   root (@mttp_core) ──► internal/form, internal/text
+   rt ──► root
    driver                      (core only; %async intrinsics in one file)  [experimental]
-   sim ──► root, rt, driver
-   jsonkit                     (core json only)
-   sse, multipart, cookie ──► root (+ rt for cookie)
+   attempt ──► root, rt
+   ws/frame                    (core only)
+   ws ──► root, rt, ws/frame, internal/control
+   ws/handshake ──► root, ws, internal/sha1
+   h1 ──► root, internal/number
+   h1client ──► root, rt, attempt, h1, internal/control
+   h1server ──► root, rt, h1, ws, internal/control
+   sim ──► root, rt, driver, ws
+   jsonkit, sf                 (core only)
+   sse, multipart, cache, representation, urlpattern ──► root
+   cookie ──► root, rt
+   dictionary ──► root, rt, cache, sf, urlpattern
    client/retry ──► root
-   client ──► root, rt, sse, client/retry
-   internal/window             (core only; clock-free window arithmetic)
-   client/ratelimit ──► client, rt, internal/window
-   client/cookies ──► client, cookie
+   client/cookies ──► root, cookie
+   client/httpcache ──► root, rt, cache
+   client ──► root, rt, sse, cookie, client/cookies, client/retry, internal/control
+   client/ratelimit ──► root, rt, client, internal/window
    testing ──► root, client
-   schema ──► jsonkit, internal/*                           (no HTTP vocabulary)
-   endpoint ──► root, schema, client
-   router ──► root, schema, client, endpoint, rt, ws, cookie, sf, internal/window
-   endpoint/testkit ──► root, client, endpoint, router, testing
-   apispec                     (core json only)
+   schema ──► jsonkit, internal/form, internal/text         (no HTTP vocabulary)
+   endpoint ──► root, rt, schema, client, multipart, sse, representation, ws, ws/handshake
+   router ──► root, rt, schema, endpoint, ws, cookie, sf, internal/window
+   endpoint/testkit ──► root, rt, endpoint, router, testing, sim, ws
+   apispec                     (core only)
+   apispec/diff ──► apispec
    openapi ──► root, schema, endpoint, apispec
 
 gaato/mttp_digest ──► gaato/mttp_core (root, client), moonbitlang/x
 
 gaato/mttp ──► gaato/mttp_core
    trust                       (core only)
-   runtime ──► rt + core/async
-   conn ──► rt, trust + core/async (socket, tls)
-   codings ──► root + codec modules                          (all 4 targets)
-   backend ──► h1client, conn, runtime, codings, trust (native/wasm); js_async fetch (js)
-   server ──► h1server, conn, runtime, codings
-   fetch, hosts ──► root + js_async                          (js)
-   root (entry) ──► backend, runtime, trust, mttp_core root, client, h1client + core/async
+   runtime ──► root, rt + core/async
+   internal/socketconn ──► root, rt + core/async (socket, tls)
+   conn ──► root, rt, trust, internal/socketconn + core/async (socket, tls)
+   codings ──► root, rt, dictionary, sf + codec modules
+   backend ──► root, rt, dictionary, trust, h1; h1client, conn, runtime, codings (native/wasm); js_async fetch (js)
+   server ──► root, rt, h1server, runtime, internal/control, internal/socketconn + core/async
+   files ──► root, representation + core/async/fs
+   fetch ──► root, h1, ws + js_async                         (js)
+   ws ──► root, rt, client, endpoint, ws, ws/handshake, backend; runtime + codec modules (native/wasm); fetch (js)
+   root (entry) ──► backend, runtime, trust, mttp_core root, rt, client, cookie, h1client + core/async
+
+gaato/mttp_ng ──► gaato/mttp_core, gaato/mttp                   (native)
+   h2                          (core only; nghttp2)
+   h3 ──► trust                (nghttp3, ngtcp2, OpenSSL)
+   tls ──► root, rt, trust     (OpenSSL)
+   internal/mux ──► root, rt, attempt, h1server
+   h2client ──► root, rt, attempt, h1client, conn, runtime, trust, h2, tls, internal/mux
+   h2server ──► root, rt, h1server, runtime, server, h2, tls, internal/mux
+   h3client ──► root, rt, attempt, h1client, runtime, trust, h3, internal/mux
+   h3server ──► root, rt, h1server, runtime, server, h3, internal/mux
+   root (entry) ──► root, rt, h1client, h1server, codings, runtime, server, trust, h2client, h2server, h3, h3client, h3server, tls
 
 libraries ──► gaato/mttp_core: gaato/{openai,anthropic,github}, codex-protocol
 apps and I/O libraries ──► gaato/mttp (+ gaato/mttp_core for its other packages):
@@ -360,13 +391,13 @@ Rules: an endpoint-definition package imports only gaato/mttp_core's root, `sche
 
 ### 3.7 Consumer manifests
 
-Packages of a transitive module cannot be imported (F31), but a re-export (`pub using`) can be used across modules (verified 2026-11-11). So an app lists only `gaato/mttp`: its root re-exports the vocabulary and the client API, and `run` spares the app the core/async import and opt-in. An app that uses other gaato/mttp_core packages directly (the endpoint layer, `schema`, `sse`) lists `gaato/mttp_core` too. A library lists `gaato/mttp_core` only; one that does I/O itself (discord's gateway and interactions listener) lists `gaato/mttp` as well. gaato/mttp_digest lists gaato/mttp_core.
+Packages of a transitive module cannot be imported (F31), but a re-export (`pub using`) can be used across modules (verified 2026-11-11). So an app lists only `gaato/mttp`: its root re-exports the vocabulary and the client API, and `run` spares the app the core/async import. An app that uses other gaato/mttp_core packages directly (the endpoint layer, `schema`, `sse`) lists `gaato/mttp_core` too. A library lists `gaato/mttp_core` only; one that does I/O itself (discord's gateway and interactions listener) lists `gaato/mttp` as well. gaato/mttp_digest lists gaato/mttp_core.
 
 ## 4. Layer-by-layer design
 
-The sketches use 0.10.20 syntax with bodies omitted. Unless marked otherwise, a signature is the one PR #2 compiled under its old package name, moved to the package given in §3; `(new)` means designed but not yet compiled anywhere. The `#non_exhaustive` attributes and read-only visibilities required by the evolution rules (§5.6) are applied throughout.
+The sketches omit bodies and show the main signatures, not all of them; each package's `pkg.generated.mbti` has the exact ones. The `#non_exhaustive` attributes and read-only visibilities required by the evolution rules (§5.6) are applied throughout.
 
-Names used in PR #2, §8 and §10, and their homes now:
+Names used in PR #2, §9 and §10, and their homes now:
 
 | PR #2 / earlier text | Now |
 |---|---|
@@ -410,7 +441,7 @@ pub fn default_random() -> Double
 
 `rt` imports the root for `TransportError`; the root does not import `rt`, so `Backend` (in the root) names no port. Their rules (sticky EOF, idempotent close, TLS ownership transfer, supervision outcomes, cancellation) are in CONTRACT.md. The traits are new traits with the old names; they are not re-exports of gaato/mttp_core 0.5's clock traits (G-02).
 
-`sim` holds the doubles: `FakeClock::new(start_unix_ms~ : Int64 = 0L)` (a sequential accumulator), `SimClock`/`SimTimer`/`SimGate` sharing a Driver's time, `pair(coordination, chunk_bytes?)` for two SimConn ends with configurable fragmentation and separate write-half shutdown, `ScriptedConn` (read steps: chunk, EOF, failure, wait), `ScriptedDialer`, `SimCoordination::new(driver)`, `Feed` (a scripted BodyStream), quickcheck generators, `check_splits`, `explore` (seeded schedules, §4.10), and the contract checkers `check_conn` (new name of `check_conn_pair_contract`), `check_coordination_contract`, `check_body_stream_contract` and `check_backend_contract`. The checkers live here, in gaato/mttp_core, because gaato/mttp runs them against its own adapters and a module cannot import the module that depends on it. `sim` imports `driver`, so it lists `driver` in `allow-experimental-packages` like any other importer, and its Driver-taking constructors (`SimCoordination::new`, `Feed::new`, SimClock) change only when `driver` does.
+`sim` holds the doubles: `FakeClock::new(start_unix_ms~ : Int64 = 0L)` (a sequential accumulator), `SimClock`/`SimTimer`/`SimGate` sharing a Driver's time, `pair(coordination, chunk_bytes?)` for two SimConn ends with configurable fragmentation and separate write-half shutdown, `ScriptedConn` (read steps: chunk, EOF, failure, wait), `ScriptedDialer`, `SimCoordination::new(driver)`, `Feed` (a scripted BodyStream), quickcheck generators, `check_splits`, `explore` (seeded schedules, §4.10), and the contract checkers `check_conn`, `check_coordination_contract`, `check_body_stream_contract` and `check_backend_contract`. The checkers live here, in gaato/mttp_core, because gaato/mttp runs them against its own adapters and a module cannot import the module that depends on it. `sim` imports `driver`, so it lists `driver` in `allow-experimental-packages` like any other importer, and its Driver-taking constructors (`SimCoordination::new`, `Feed::new`, SimClock) change only when `driver` does.
 
 `gaato/mttp_core/jsonkit`: `Presence[T]` (Absent/Null/Value), `ObjBuilder`, `field`, `opt_field`, `presence_field`, `expect_object`, `open_int`, `open_string`. The alias `@json` would collide with core's, hence the name.
 
@@ -462,7 +493,7 @@ pub type Handler = async (Request) -> Response noraise
 // retry_after_ms, parse_retry_after, parse_link_next, http dates, percent_*, form_urlencode,
 // form_urldecode(max_pairs? = 256), is_success, reason_phrase, UriBuilder/UriPart/Trusted, uri(f)
 
-// (new) the transport seam
+// the transport seam
 pub(open) trait Backend {
   async fn send(Self, Request, SendOptions) -> Response raise TransportError
   fn close(Self) -> Unit = _
@@ -491,11 +522,11 @@ Design notes:
 |---|---|
 | `sse` | `SseEvent{event, data, id, retry}`, `SseParser::new(max_event_bytes? = 16 MiB)`, `feed`, `finish`, `encode`. On overflow, `feed` and `finish` raise `@mttp_core.TransportError(TooLarge(limit), Body)`; events completed earlier in the same chunk are delivered first. |
 | `multipart` | `body(req, parts, boundary~) -> @mttp_core.Request raise MultipartError`, `encode_segments_fresh(parts, random~)`, `make_boundary(random)`, streaming parts with ownership rules. `MultipartError` keeps InvalidBoundary, BoundaryCollision, InvalidHeaderValue and StreamPart. A bounded reader comes later. |
-| `cookie` | `CookieJar::new(clock, max_per_domain? = 50, max_total? = 3000, is_public_suffix?)`, `SetCookie::to_header`, `parse_cookie_header`. |
+| `cookie` | `CookieJar::new(clock, max_per_domain? = 50, max_total? = 3000, is_public_suffix?)`, `SetCookie::to_header`. |
 
 ### 4.4 client
 
-This section is the accepted Result-based contract (the "typed responses" follow-up of PR #2). It replaces the exception-first `ResponseAs`/`ResponseError` design of 2026-10-24, whose names survive only in §8 and §10.
+This section is the accepted Result-based contract (the "typed responses" follow-up of PR #2). It replaces the exception-first `ResponseAs`/`ResponseError` design of 2026-10-24, whose names survive only in §9 and §10.
 
 ```moonbit
 // response modes: what the description may do with the body
@@ -587,8 +618,8 @@ pub fn[T, E] Paginator::with_cursor(f : async (String?) -> Result[Page[T], E]) -
 
 // Backend wrappers
 pub fn from_fn(f : async (@mttp_core.Request, @mttp_core.SendOptions) -> @mttp_core.Response raise @mttp_core.TransportError, on_close? : () -> Unit) -> &@mttp_core.Backend
-pub(all) struct RedirectConfig { max_redirects : Int; allow_downgrade : Bool; credential_headers : Array[String] }  // (new) default 10, false, the credential set
-pub let redirect_limit : @mttp_core.AttributeKey[Int]          // (new) per-request override; 0 = do not follow
+pub(all) struct RedirectConfig { max_redirects : Int; allow_downgrade : Bool; credential_headers : Array[String] }  // default 10, false, the credential set
+pub let redirect_limit : @mttp_core.AttributeKey[Int]          // per-request override; 0 = do not follow
 pub fn FollowRedirects::new(inner : &@mttp_core.Backend, config? : RedirectConfig, on_redirect? : (RedirectHop) -> Unit) -> FollowRedirects
 pub let redirect_history : @mttp_core.AttributeKey[Array[RedirectHop]]
 // gaato/mttp_core/client/cookies
@@ -709,7 +740,7 @@ the size of that adjustment; overlapping sleeps are not summed. Forward
 wall adjustments still count as elapsed time. Unix time remains the input to
 server date parsing and the time reported by `state`.
 
-**Port note.** `client/retry` and `client/ratelimit` keep their PR #2 form; the only change is `@model`/`@clock` → `@http`/`@rt`. RetryRule consumes a RequestHead plus explicit idempotency and replayability (§5.11).
+RetryRule consumes a RequestHead plus explicit idempotency and replayability (§5.11).
 
 ### 4.5 h1 codec and the connection engines
 
@@ -726,8 +757,8 @@ pub(all) suberror ParseError { ParseError(kind~ : ParseKind, detail~ : String) }
 pub(all) enum Version { Http10; Http11 } derive(Eq, Debug)
 pub fn HeadDecoder::new(max? : Int) -> HeadDecoder                          // feed -> HeadResult, finish; linear, sticky errors
 pub fn scan_head(buf : BytesView, max~ : Int) -> Int? raise ParseError       // stateless alternative
-pub struct ParsedRequest { meth : @mttp_core.Method; target : String; version : Version; headers : @mttp_core.Headers }   // (new) read-only
-pub struct ParsedResponse { version : Version; status : Int; headers : @mttp_core.Headers }                         // (new) read-only
+pub struct ParsedRequest { meth : @mttp_core.Method; target : String; version : Version; headers : @mttp_core.Headers }   // read-only
+pub struct ParsedResponse { version : Version; status : Int; headers : @mttp_core.Headers }                         // read-only
 pub fn parse_request_head(head : BytesView, limits? : Limits) -> ParsedRequest raise ParseError    // (new form; was a 4-tuple)
 pub fn parse_response_head(head : BytesView, limits? : Limits) -> ParsedResponse raise ParseError  // (new form; was a 3-tuple)
 #non_exhaustive
@@ -757,7 +788,7 @@ Codec rules (RFC 9112, stricter where noted):
 
 ```moonbit
 // gaato/mttp_core/h1client
-pub(all) struct ClientConfig {        // (new) collects H1Backend::new's optional parameters; build with default() + record update
+pub(all) struct ClientConfig {        // collects H1Backend::new's optional parameters; build with default() + record update
   proxy : String?; lookup : ((String) -> String?)?      // proxy env lookup is captured at construction through the callback
   connect_timeout_ms : Int?; write_timeout_ms : Int?; read_timeout_ms : Int?; pool_timeout_ms : Int?
   max_connections : Int?; max_connections_per_origin : Int?          // unset = no cap; caps below 1 count as 1
@@ -788,6 +819,7 @@ Engine rules:
 - **Server engine.** `serve_conn` owns the accepted connection and closes it on every exit. The handler gets an absolute `Request.url` from `scheme~` and the `Host` header. A supplied background scheduler owns detached work; without one, no `background` attribute is advertised. A client disconnect cancels the handler. Failures reported through `on_error` are `TransportError` values; runtime error identities never escape. Compression is not an engine concern: wrap the handler with `@codings.compress` (§4.11).
 - **Incomplete close.** A read that ends without the transport's own end-of-stream signal (`IncompleteClose`: a TLS peer closed without close_notify) is EOF wherever the framing delimits the message: response heads, a proxy's CONNECT answer, Content-Length and chunked bodies, the stale-connection repair and every read of the server engine. Only a response body framed `UntilClose` fails then, `Protocol` in phase Body, since its end cannot be told from a truncation (RFC 9112 §9.8).
 - **Control.** Admission, pool metadata, peer EOF/failure and listener lifecycle are transitions of `internal/control` (§5.11).
+
 ### 4.6 schema
 
 ```moonbit
@@ -802,15 +834,14 @@ pub(all) enum DecodeKind { Missing; Multiple(Int); Malformed; Invalid(Array[Issu
 pub(all) suberror DecodeFailure { DecodeFailure(kind~ : DecodeKind, message~ : String) } derive(Debug)
 pub fn DecodeFailure::message(self : DecodeFailure) -> String
 
-pub fn minimum(n : Int) -> Validator[Int]          // max_length; (new) maximum, min_length, one_of_values, custom(f, keywords?)
-pub(all) suberror UnsupportedPattern { UnsupportedPattern(String) } derive(Debug)   // (new)
-pub fn pattern(ecma : String) -> Validator[String] raise UnsupportedPattern       // (new) [needs-prototype] see below
+pub fn minimum(n : Int) -> Validator[Int]          // max_length; maximum, min_length, one_of_values, custom(f, keywords?)
+pub fn pattern(ecma : String) -> Validator[String]                               // see below
 pub fn[T] TextCodec::new(decode : (String) -> T raise DecodeFailure, encode : (T) -> String, schema : Schema) -> TextCodec[T]
 pub let int : TextCodec[Int]                        // string; (moved/new) int64, double, bool, enum_of
 pub fn[T] TextCodec::validate(self : TextCodec[T], v : Validator[T]) -> TextCodec[T]
 pub fn[T, U] TextCodec::map(self : TextCodec[T], to : (T) -> U raise DecodeFailure, from : (U) -> T) -> TextCodec[U]
 
-pub let jint : JsonCodec[Int]                       // jstring, jvalue (Json passthrough); (new) jint64, jdouble, jbool, option, map_of
+pub let jint : JsonCodec[Int]                       // jstring, jvalue (Json passthrough); jint64, jdouble, jbool, option, map_of
 pub fn[T] array(c : JsonCodec[T]) -> JsonCodec[Array[T]]   // collects every issue with its index path
 pub fn[T, A] field(name : String, codec : JsonCodec[A], get : (T) -> A) -> Field[T, A]
 pub fn[T, A, B] object2(name : String, a : Field[T, A], b : Field[T, B], make : (A, B) -> T) -> JsonCodec[T]  // object1..object8 generated; more on demand
@@ -818,20 +849,20 @@ pub fn[T] recursive(name : String, body : (JsonCodec[T]) -> JsonCodec[T]) -> Jso
 pub fn[T : FromJson + ToJson] JsonCodec::derived(schema : Schema) -> JsonCodec[T]
 pub(open) trait JsonSchema { json_schema(Self?) -> Schema }
 pub fn[T : FromJson + ToJson + JsonSchema] json() -> JsonCodec[T]
-// (new) discriminated and untagged unions; derive(ToJson) cannot emit {"type": ..., fields} (F21)
+// discriminated and untagged unions; derive(ToJson) cannot emit {"type": ..., fields} (F21)
 pub fn[T, A] case_(tag : String, codec : JsonCodec[A], project : (T) -> A?, inject : (A) -> T) -> Case[T]
 pub fn[T] tagged(name : String, discriminator : String, cases : Array[Case[T]]) -> JsonCodec[T]   // oneOf + discriminator.mapping
 pub fn string_enum(name : String, values : Array[String]) -> JsonCodec[String]   // any_of(..) for untagged unions
-pub fn[T] presence(codec : JsonCodec[T]) -> JsonCodec[@jsonkit.Presence[T]]       // (new) open_string(known); the jsonkit edge
+pub fn[T] presence(codec : JsonCodec[T]) -> JsonCodec[@jsonkit.Presence[T]]       // open_string(known); the jsonkit edge
 pub fn[T] omittable(codec : JsonCodec[T]) -> JsonCodec[T?]   // may be absent, not null; the child's schema, not required
 
 pub fn[T] JsonCodec::body(self : JsonCodec[T]) -> BodyCodec[T]
-pub let text_body : BodyCodec[String]               // raw_bytes; (new) form_body(max_pairs?)
-pub fn[T] form_codec(codec : JsonCodec[T]) -> BodyCodec[T]   // (new) urlencoded form for an object codec: values coerced by property type
+pub let text_body : BodyCodec[String]               // raw_bytes; form_body(max_pairs?)
+pub fn[T] form_codec(codec : JsonCodec[T]) -> BodyCodec[T]   // urlencoded form for an object codec: values coerced by property type
 ```
 
 - **Named children are `$ref`s.** Combinators embed a named child through `reference` and carry its definition in `defs`, so nested types keep their names and recursive types are possible. In `wf3/rev`, Team refers to User by `$ref` and Tree's `children.items` refers to Tree (SC-01).
-- **Patterns are ECMA-262 source.** `@string.Regex` uses lexmatch syntax and rejects real spec patterns, for example `^[a-zA-Z0-9_-]{1,64}$` and `\d` (F22). `pattern(ecma)` translates the common subset (`\d \w \s` to POSIX classes, an edge `-` to `\-`). It refuses anything else when the validator is built, and the documentation emits the original ECMA string. tools/gen routes spec patterns through the same translator. The translator **[needs-prototype]**; a translation corpus goes to `mttp_core/conformance`.
+- **Patterns are ECMA-262 source.** `@string.Regex` uses lexmatch syntax and rejects real spec patterns, for example `^[a-zA-Z0-9_-]{1,64}$` and `\d` (F22). `pattern(ecma)` translates the common subset (`\d \w \s` to POSIX classes, an edge `-` to `\-`). Anything else becomes a definition problem of the validator, which refuses every value (§0.0), and the documentation emits the original ECMA string.
 - **Three JSON mechanisms, one role each.**
   - `as_json` (derive FromJson) is for client readers.
   - `JsonCodec` is for endpoints: it collects every issue and its schema cannot drift.
@@ -846,29 +877,29 @@ pub(all) enum AuthScheme { Bearer(format~ : String?); Basic; ApiKeyHeader(String
 #non_exhaustive
 pub(all) enum Location { Path; Query; Header; Cookie; Auth(scheme~ : AuthScheme, scheme_name~ : String); Body(media_type~ : String, streamed~ : Bool); RawBody; Derived }   // Derived: attribute/unit inputs, read from no part of the request
 pub struct Atom { location : Location; name : String; schema : @schema.Schema; required : Bool; description : String? }  // (new: read-only; pub(all) in wf3/rev) docs fields will grow (SC-13)
-pub fn Atom::new(location : Location, name : String, schema : @schema.Schema, required? : Bool, description? : String) -> Atom  // (new)
+pub fn Atom::new(location : Location, name : String, schema : @schema.Schema, required? : Bool, description? : String) -> Atom
 pub struct Head { request : @mttp_core.Request; captures : Map[String, String]; query : Array[(String, String)] }   // what an input sees before the body
-pub struct RequestSink { /* private */ }                                    // (new) opaque; wf3/rev had read-only `mut` fields (E4094 outside endpoint)
-pub fn RequestSink::set_header(self : RequestSink, name : String, value : String) -> Unit    // (new)
-pub fn RequestSink::add_query(self : RequestSink, name : String, value : String) -> Unit     // (new)
-pub fn RequestSink::set_capture(self : RequestSink, name : String, value : String) -> Unit   // (new)
-pub fn RequestSink::set_body(self : RequestSink, body : @mttp_core.Body) -> Unit                 // (new)
+pub struct RequestSink { /* private */ }                                    // opaque; wf3/rev had read-only `mut` fields (E4094 outside endpoint)
+pub fn RequestSink::set_header(self : RequestSink, name : String, value : String) -> Unit
+pub fn RequestSink::add_query(self : RequestSink, name : String, value : String) -> Unit
+pub fn RequestSink::set_capture(self : RequestSink, name : String, value : String) -> Unit
+pub fn RequestSink::set_body(self : RequestSink, body : @mttp_core.Body) -> Unit
 pub(all) enum BodyValue { NoBody; Buffered(Bytes); Streamed(&@mttp_core.BodyStream) }
 pub struct Staged[T] { /* private */ }
-pub fn[T] Staged::ready(v : T) -> Staged[T]                                                     // (new) head-only input
-pub fn[T] Staged::after_body(finish : (BodyValue) -> T raise InputErrors) -> Staged[T]          // (new) needs the body
+pub fn[T] Staged::ready(v : T) -> Staged[T]                                                     // head-only input
+pub fn[T] Staged::after_body(finish : (BodyValue) -> T raise InputErrors) -> Staged[T]          // needs the body
 pub(all) struct InputFailure { atom : Atom; failure : @schema.DecodeFailure }
 pub(all) suberror InputErrors { InputErrors(Array[InputFailure]) }
 pub fn[T] Input::new(atoms : Array[Atom], decode : (Head) -> Staged[T] raise InputErrors, encode : (T, RequestSink) -> Unit) -> Input[T]
 
 pub fn unit() -> Input[Unit]
-pub fn[T] path(name : String, codec : @schema.TextCodec[T]) -> Input[T]    // query, header; (new) query_list, cookie
-pub fn bearer(scheme_name? : String) -> Input[String]                     // missing -> 401 + WWW-Authenticate; (new) basic, api_key_*
+pub fn[T] path(name : String, codec : @schema.TextCodec[T]) -> Input[T]    // query, header; query_list, cookie
+pub fn bearer(scheme_name? : String) -> Input[String]                     // missing -> 401 + WWW-Authenticate; basic, api_key_*
 pub fn signature_header(name : String) -> Input[String]                   // missing -> 401; documented as a required header
 pub fn raw_body() -> Input[Bytes]                                         // in a security input: buffered (endpoint limit) before authenticate
 pub fn[T] body(codec : @schema.BodyCodec[T]) -> Input[T]                  // 415 media type, 413 size, 400 issues
 pub fn[T] attribute(key : @mttp_core.AttributeKey[T]) -> Input[T?]            // server-only: no docs, no-op on encode (SC-07)
-// (new) stream_body(media), query_params(), headers(), paths(name) for a {name...} capture, client_ip(trust_forwarded~)
+// stream_body(media), query_params(), headers(), paths(name) for a {name...} capture, client_ip(trust_forwarded~)
 pub fn[T] Input::optional(self : Input[T]) -> Input[T?]
 pub fn[T, U] Input::map(self : Input[T], to : (T) -> U raise @schema.DecodeFailure, from : (U) -> T) -> Input[U]
 pub fn[A, B, T] Input::map2(a : Input[A], b : Input[B], to : (A, B) -> T, from : (T) -> (A, B)) -> Input[T]  // map3..map8 generated; nest pairs beyond 8
@@ -932,7 +963,7 @@ pub async fn[S, I, E, O, R, M] Endpoint::call_with(self : Endpoint[S, I, E, O, M
 
 **Custom inputs.** `Input::new` is public so that third-party inputs (client IP, custom auth) can be written outside the package. In `wf3/rev` it could not be used from outside: `Staged[T]` had no public constructor (E4015), and `RequestSink`'s `mut` fields are read-only outside the package (E4094). `Staged::ready`/`after_body` and the `RequestSink` setters above fix both. P-01 stays "Input::new usable outside endpoint: not yet verified" until a cross-package test passes.
 
-**Result contract.** The client result is `Result[Result[O, E], ResponseFailure]`: the outer `Err` is a response the endpoint did not declare (or could not decode), the inner `Err` a declared application error. Server `authenticate` and handlers return `Result` too. These wrappers never change the wire JSON. A Streaming endpoint rejects a Buffered request (`Endpoint::request` takes only Buffered endpoints), and `as_both` rejects streaming readers; both are compile-time refusals checked by an external-package type probe (`scripts/type_contracts.mbtx`).
+**Result contract.** The client result is `Result[Result[O, E], ResponseFailure]`: the outer `Err` is a response the endpoint did not declare (or could not decode), the inner `Err` a declared application error. Server `authenticate` and handlers return `Result` too. These wrappers never change the wire JSON. A Streaming endpoint rejects a Buffered request (`Endpoint::request` takes only Buffered endpoints), and `as_both` rejects streaming readers; both are compile-time refusals. No gate compiles a counterexample.
 
 **Empty versus absent bodies.** Framing decides whether a request has no body (`Body::Empty`) or a stream; the endpoint checks `Empty` first, before reading, so an absent body is never confused with an empty one (the regression from PR #2's review, `endpoint/input.mbt`).
 
@@ -943,7 +974,7 @@ Client interpreter rules (verified unless marked):
 - **Inside the attempt.** Output and declared-error variants are matched and decoded inside the attempt, so `call_with` (streaming) sees the same retry decisions on 503 as `call` (I-03). The streaming callback itself runs after the attempt and is never replayed (§4.4).
 - **Request attributes.** The encoded request carries `operation_id`. It sets `rate_limit_bucket` only when the endpoint declares `rate_limit_bucket(f)`; otherwise the Client uses `"default"`. GitHub and discord bucket by method, URL and route, never by operation id.
 - **Marking a call.** `@api.op.request(s, i).attribute(@mttp_core.replay_safe, true)`.
-- **Sync half stays internal.** `encode_request`/`decode_response` stay internal until a consumer (browser, Rabbita) needs them.
+- **Sync half stays internal.** The functions that encode a request and decode a response stay internal until a consumer (browser, Rabbita) needs them.
 
 Known limits, documented rather than changed:
 
@@ -951,7 +982,7 @@ Known limits, documented rather than changed:
 - **A base endpoint cannot share a path capture.** Each endpoint re-declares `{org}` in its own input (I-08).
 - **Unqualified constructors work only inside the defining package** (I-06). Declared errors are ordinary values now, so this affects only pattern matches on them: qualify as `@api.NotFound`.
 
-Usage (sketch in the Result form; PR #2's `endpoint`, `router` and conformance tests hold compiled equivalents):
+Usage (a sketch; `examples/tour` is a compiled one):
 
 ```moonbit
 // definition package: imports @http, schema and endpoint only; checks on wasm-gc
@@ -1005,9 +1036,9 @@ pub impl @mttp_core.Backend for Router
 pub fn problem(status : Int, title : String, errors? : Json) -> @mttp_core.Response    // RFC 9457 problem+json
 pub fn default_decode_failure(ctx : @endpoint.FailureContext) -> @mttp_core.Response
 pub fn cors(allow_origins : Array[String], allow_credentials~ : Bool = false, expose_headers~ : Array[String] = []) -> Middleware  // also exposes declared_headers
-// (new) hide_endpoints_with_auth : (FailureContext) -> Response?   — a decode_failure preset (404 instead of 401)
-// (new) request_id(), access_log(clock, sink)
-// (new) same_origin(allowed_origins?) — refuses unsafe methods from other sites by Sec-Fetch-Site, else Origin
+// hide_endpoints_with_auth : (FailureContext) -> Response?   — a decode_failure preset (404 instead of 401)
+// request_id(), access_log(clock, sink)
+// same_origin(allowed_origins?) — refuses unsafe methods from other sites by Sec-Fetch-Site, else Origin
 ```
 
 The pipeline. Credentials are checked first, a deliberate deviation from tapir (P-04, **[needs-user-input]**).
@@ -1026,15 +1057,15 @@ The pipeline. Credentials are checked first, a deliberate deviation from tapir (
 7. **Body:** content type (415), bounded read (413 + close) or stream handover, then decode and validate (400; 422 is P-05).
 8. **Run the handler.** `Ok(o)` encodes as its output variant, `Err(e)` as its declared variant; a raised error is a 500 without details. Every response carries the `route_template` attribute, so request-level middleware can label metrics and spans after `next` (SC-06).
 
-**Server body limit (new).** The effective limit is `min(adapter ceiling, Endpoint::max_body_bytes or else ServerOptions.max_body_bytes)`. The adapter ceilings are `@h1server.ServerLimits.max_body_bytes` (1 MiB) and `fetch_handler(max_body_bytes?)` (1 MiB, the default `wf2/runtime/shared/fetch` compiled). When the router knows the ceiling, `check_definitions` reports an endpoint override above it as an advisory problem.
+**Server body limit.** The effective limit is `min(adapter ceiling, Endpoint::max_body_bytes or else ServerOptions.max_body_bytes)`. The adapter ceilings are `@h1server.ServerLimits.max_body_bytes` (1 MiB) and `fetch_handler(max_body_bytes?)` (1 MiB, the default `wf2/runtime/shared/fetch` compiled). When the router knows the ceiling, `check_definitions` reports an endpoint override above it as an advisory problem.
 
-**Request URL on the server (new).** Adapters put an absolute URL into `Request.url`, built from `serve_conn`'s `scheme~` and the `Host` header (h1server) or taken from `JsRequest.url` (fetch); Router-as-Backend already uses `http://in-process/...`. The router matches only the path.
+**Request URL on the server.** Adapters put an absolute URL into `Request.url`, built from `serve_conn`'s `scheme~` and the `Host` header (h1server) or taken from `JsRequest.url` (fetch); Router-as-Backend already uses `http://in-process/...`. The router matches only the path.
 
 **Router as a Backend.** The server side gets a fresh request whose attributes hold only `remote_addr = "in-process"`; the client never sees server-side response attributes (I-09, as over a socket). A WebSocket 101 runs its server callback over a bounded byte pair and returns a client-role codec under `ws.ws_session`; clock, timer, coordination and a task-owning background scheduler must be supplied to the Router. Bodies pass through unbuffered because both directions are pull: an SSE stream of 50 events goes through untouched, while a buffered reader with `max_body_bytes(100)` refuses with `TooLarge(limit=100)` (verified).
 
 ### 4.9 apispec and openapi
 
-`apispec` is plain data with `derive(ToJson, FromJson)` and field renames (`in`, `type`, `$ref`). Its records are OpenApi, Info, Server, PathItem, Operation, Parameter, RequestBody, MediaTypeObject, ResponseObject (with `headers`), HeaderObject, Components, SecurityScheme and Tag. It depends only on core json. A comparator comes later. The objects gain `extensions : Map[String, Json]` (new).
+`apispec` is plain data with `derive(ToJson, FromJson)` and field renames (`in`, `type`, `$ref`). Its records are OpenApi, Info, Server, PathItem, Operation, Parameter, RequestBody, MediaTypeObject, ResponseObject (with `headers`), HeaderObject, Components, SecurityScheme and Tag. It depends only on core json. `apispec/diff` compares two documents. The objects gain `extensions : Map[String, Json]`.
 
 ```moonbit
 pub fn to_openapi(docs : Array[@endpoint.EndpointDoc], info : @apispec.Info, servers~ : Array[@apispec.Server] = [], version~ : OpenApiVersion = V3_1, tags~ : Array[@apispec.Tag] = [], security? : Array[Map[String, Array[String]]], webhooks~ : Array[(String, @endpoint.EndpointDoc)] = []) -> @apispec.OpenApi raise @endpoint.DefinitionError
@@ -1051,7 +1082,7 @@ Projection rules (verified in `wf3/rev` unless marked):
 | Parameters | Named input parameters must be unique by name/location (header names case-insensitive). Projection refuses ordinary/signature Accept, Content-Type and Authorization header parameters because OpenAPI ignores them and would lose enforced constraints. Collection/derived inputs introduce no invented named requirements. |
 | Statuses | One response object per status. Dynamic success and declared-error variants join every explicit fixed/framework status, with `default` covering the remaining final codes: explicit responses shadow default in OpenAPI. Explicit 204/304 responses omit content because the encoder strips their bodies. Content is keyed by media type. Variants with the same status and media type use inclusive `anyOf` when their schemas differ: they may overlap, so `oneOf` would reject values admitted by both. Dynamic `*/*` schemas also join specific media entries because those entries shadow the wildcard. |
 | Framework statuses | Default router policy adds 400, 404, 405 and 500 per endpoint as `application/problem+json` with `$ref: #/components/schemas/Problem`, plus 401 for security-stage Auth atoms, 413 for body consumers and 415 for typed bodies. Ordinary-input Auth failures use 400. Framework representations merge with declared fixed and dynamic variants; a declared 404 and the router's 404 share one response. Custom response policies must document any additional representations themselves. |
-| Schemas | Component schemas are the union of every `defs`. (new) Two different definitions under one name are refused, and every `$ref` must resolve (conformance check). |
+| Schemas | Component schemas are the union of every `defs`. Two different definitions under one name are refused, and every `$ref` must resolve (conformance check). |
 | Examples and defaults | `JsonCodec::with_examples` and `TextCodec::with_examples` patch JSON Schema `examples`; `with_default` uses the codec's own encoder (a text default is a JSON string). Annotations do not change decoding or missing-value behavior. Endpoint `request_example` and `response_example` store Example Objects with `value` and optional `summary`, projected to each media type's `examples` map after media merging, through the released model's `unmodeled` field. Names are unique per request or per response status; no request body or undeclared response status is fatal. Dynamic statuses admit examples for 200–599 and create explicit response entries; bodyless responses have no media examples. |
 | Tags and webhooks | Listed tag descriptions are retained, including unused tags; used tags absent from the list are appended. Named webhooks project the endpoint request as server-sent content and responses as receiver answers. Receiver routes are checked independently, allowing matching paths; duplicate webhook names and operation IDs across the document are fatal. Paths and webhooks share component schema and security-scheme namespaces and reference checks. |
 | Response headers | `Variant::and_header`/`fixed_header` names appear under `responses.<status>.headers`. Differing header schemas use `anyOf`; a header is required only when every merged representation of that status, including framework problems, supplies it. Otherwise an omitted header would incorrectly invalidate a real response. |
@@ -1059,7 +1090,6 @@ Projection rules (verified in `wf3/rev` unless marked):
 | Security | All Auth atoms of one security input form **one** requirement object (AND). An all-optional security input adds `{}`. Optional document `security` requirements must name schemes defined by endpoint atoms in paths or webhooks; signatures do not define schemes. Each operation retains its explicit requirement (public operations use `[]`), overriding root security. OAuth2 and OpenIdConnect inputs read Bearer tokens and declare schemes together; applications validate tokens and scope grants. OAuth2 flows require their relevant URLs, have distinct kinds, and advertise available scopes; required scopes must be advertised by at least one flow. Equal scheme names require equal flow declarations, independent of operation scopes. Per-scheme operation scopes are unioned, lexically sorted and de-duplicated. Root OAuth2 scopes are checked against the flows; OIDC scopes are accepted without discovery I/O. DeviceAuthorization requires OpenAPI 3.2 and is refused in 3.1. |
 | Signatures | A `signature_header` atom is a required header parameter, never an invented scheme type. |
 | Version | OpenAPI 3.1, ready for 3.2 (§0.1). |
-
 
 ### 4.10 driver, sim, testing and endpoint/testkit
 
@@ -1145,8 +1175,8 @@ pub fn coding_plan(content_encoding : String) -> Array[Coding] raise @mttp_core.
 pub fn ContentDecoder::new(plan : Array[Coding]) -> ContentDecoder raise @mttp_core.TransportError  // feed, pull (<= 64 KiB), end
 pub fn ContentEncoder::new(c : Coding) -> ContentEncoder                                           // gzip, deflate, br, zstd (level 3)
 pub fn negotiate_encoding(h : @mttp_core.Headers) -> EncodingChoice raise @mttp_core.TransportError
-pub fn Decompress::new(inner : &@mttp_core.Backend, dictionaries? : @dictionary.DictionaryStore, partition? : String) -> Decompress  // (new) impl @mttp_core.Backend; RFC 9842 with a store
-pub fn compress(handler : @mttp_core.Handler, min_bytes? : Int) -> @mttp_core.Handler   // (new) negotiates and encodes responses
+pub fn Decompress::new(inner : &@mttp_core.Backend, dictionaries? : @dictionary.DictionaryStore, partition? : String) -> Decompress  // impl @mttp_core.Backend; RFC 9842 with a store
+pub fn compress(handler : @mttp_core.Handler, min_bytes? : Int) -> @mttp_core.Handler   // negotiates and encodes responses
 pub fn dictionary_compress(handler, dictionaries : Array[ServerDictionary], min_bytes?, secure? : (Request) -> Bool = secure_context) -> @mttp_core.Handler  // compress, plus dcb/dcz (RFC 9842); secure_context reads @mttp_core.connection_scheme
 pub fn use_as_dictionary(response, match_~ : String, match_dest?, id?) -> @mttp_core.Response raise @mttp_core.TransportError
 
@@ -1190,13 +1220,13 @@ The wrapper passes SendOptions through unchanged, so the engine caps **wire** by
 
 - **mbt-sdk tools/gen (Python) stays.**
 - **Phase 1** retargets the emitter mechanically:
-  - `@mttp_core.Request::get/post/put/patch/delete(path)` from gaato/mttp_core 0.5 becomes the same call on gaato/mttp_core 0.6 with `Method` values; anything else becomes `@mttp_core.Request::new(@mttp_core.Method::parse("X"), path)`. `.json_body` becomes `.body_json`; `@multipart.apply(request, parts, boundary)` becomes `@multipart.body(request, parts, boundary~)`.
+  - `@mttp_core.Request::get/post/put/patch/delete(path)` stays that call; any other method becomes `@mttp_core.Request::new(@mttp_core.Method::parse("X"), path)`. `.json_body` becomes `.body_json`; `@multipart.apply(request, parts, boundary)` becomes `@multipart.body(request, parts, boundary~)`.
   - Generated `*_request` functions stay non-raising, except multipart operations, which keep `raise @multipart.MultipartError` and their explicit `boundary` parameter. Hand-written facade encoders raise `@client.InvalidRequest`.
   - Decoders become `*_decode(head : @mttp_core.ResponseHead, body : Bytes) -> Result[T, @client.ResponseFailure]`, used as `@client.ResponsePlan::new((h, b) => @gen.x_decode(h, b))` or through `map_ok`, so 403/429 still reach the retry decision as values.
   - `@sdkjson` imports `gaato/mttp_core/jsonkit` directly (qualified constructors do not resolve through `pub using`, E4021).
   - The output is regenerated, not hand-edited.
 - **Phase 2** (opt-in, later): Endpoint values as `pub let`; needs header outputs, nesting beyond map8 and multipart bodies.
-- **`gaato/mttp-gen`** is dropped until a consumer exists (F51).
+- **`gaato/mttp_schemagen`** generates JSON codecs, with their JSON Schema, from annotated MoonBit types. Users check its output in; `check_schemagen` compares the generator with the goldens in this repository.
 
 ### 4.13 WebSockets (ws)
 
@@ -1358,18 +1388,18 @@ Every policy takes `&@rt.Clock`, and where needed `&@rt.Timer`, `&@rt.Gate` and 
 
 | Unit | wasm-gc | wasm | js | native |
 |---|---|---|---|---|
-| all of gaato/mttp_core (incl. engines; async tests via `run_sync`) | ✓ | ✓ | ✓ | ✓ |
-| all of gaato/mttp_core, gaato/mttp_digest | ✓ | ✓ | ✓ | ✓ |
-| mttp/codings | – | ✓ | ✓ | ✓ |
-| mttp/runtime, backend | – | ✓ (moonrun) | ✓ (request bodies buffered, ≤ 16 MiB) | ✓ |
-| mttp/conn, server | – | ✓ | – | ✓ |
-| mttp/fetch, hosts | – | – | ✓ | – |
+| all of gaato/mttp_core (incl. engines; async tests via `run_sync`), gaato/mttp_digest | ✓ | ✓ | ✓ | ✓ |
+| mttp/codings, ws | – | ✓ | ✓ | ✓ |
+| mttp root, runtime, backend | – | ✓ (moonrun) | ✓ (request bodies buffered, ≤ 16 MiB) | ✓ |
+| mttp/conn, server, files | – | ✓ | – | ✓ |
+| mttp/fetch | – | – | ✓ | – |
+| all of gaato/mttp_ng | – | – | – | ✓ |
 
 CI lists packages per target and **asserts the test count per package and target** (F16). gaato/mttp_core must produce the same mbti on all four targets.
 
 ### 5.6 Churn policy
 
-- **Toolchain.** Pinned to 1.0.0-rc2+ca74ebe6d (`moonbit-version`). The RC and nightly canaries compile and test the Driver. At the RC2 pin the four signatures in `driver/intrinsics.mbt` still match core's `async_primitive.mbt`. The 0.10.22 canary checks the previous implementation.
+- **Toolchain.** Pinned in `moonbit-version`. The RC and nightly canaries compile and test the Driver, whose signatures in `driver/intrinsics.mbt` must match core's `async_primitive.mbt`.
 - **Warnings.** `moon check --deny-warn` on all targets. Async-typed parameters take arrow lambdas (F6, F54); the driver package sets `-unused_async`.
 - **Deprecated forms** the toolchain warns about (`#derive`, `clamped_view`, `Map([])`, `Json(v)`, `to_owned`, Debug instead of Show) are fixed at once, and the generators emit the new forms.
 - **Snapshots.** mbti per package and target; diffs are reviewed in every PR.
@@ -1378,7 +1408,7 @@ CI lists packages per target and **asserts the test count per package and target
   - **(a) Enums.** `#non_exhaustive` on Body, Method, Kind, Phase, BodyTiming, `@retry.Decision`, ResponseFailure, DecodeKind, AuthScheme, Location, FailureStage, h1 Framing, ParseKind, Version, Trust, DriverErrorKind, and any later enum that may grow.
   - **(b) Structs.** Downstream code builds `pub(all)` structs through `::new`/`::default()` plus record update. Field sets frozen at release: Request, Response, RequestHead, ResponseHead, SendOptions, RetryContext, RetryPolicy, RedirectConfig, Attempt, Reply, SseEvent, SseMeta, SseItem, multipart Part, RetryRule and its records, GlobalWindow, Pace, RateLimitState, Page, h1 Limits, ClientConfig, ServerLimits, DispatchContext, FailureContext, DefinitionProblem, InputFailure, Schema, Issue, ServerOptions, apispec records.
   - **Read-only instead of frozen.** ParsedRequest, ParsedResponse, Decoded, Atom, VariantDoc and EndpointDoc are read-only `pub`, so they can grow.
-  - **(c) Suberrors.** A suberror that may grow takes the kind form: TransportError, DecodeFailure, ParseError, DriverError. Every other suberror is frozen at release: InvalidRequest, MultipartError, UnsupportedPattern, InputErrors, DefinitionError, ServerConfigError, ListenError, NoQuiescence.
+  - **(c) Suberrors.** A suberror that may grow takes the kind form: TransportError, DecodeFailure, ParseError, DriverError. Every other suberror is frozen at release: InvalidRequest, MultipartError, InputErrors, DefinitionError, ServerConfigError, ListenError, NoQuiescence.
   - **Opaque structs.** `Out`, `Variant`, `ResponsePlan`, `RequestPlan`, `Input`, `Staged`, `RequestSink`, the engines' `Client` and the Driver can change internally without breaking.
 
 ### 5.7 Testing and conformance
@@ -1386,31 +1416,31 @@ CI lists packages per target and **asserts the test count per package and target
 | Suite | Where | What |
 |---|---|---|
 | In-package | every gaato/mttp_core package | plain tests through `run_sync` on all 4 targets |
-| Engines over sim | `h1client`, `h1server` | Pool, slots, deadlines, proxy, CONNECT/TLS event order, early responses, half-close, peer failure, 1/17/65536-byte fragmentation, hostile heads and chunk lines, slow headers, floods, drain, 100-continue, disconnect cancellation — on all 4 targets. PR #2 checked most of this only over sockets (53 client and 31 server tests against 5 and 6 portable ones); the rebuild moves them onto sim + Driver. |
+| Engines over sim | `h1client`, `h1server` | Pool, slots, deadlines, proxy, CONNECT/TLS event order, early responses, half-close, peer failure, 1/17/65536-byte fragmentation, hostile heads and chunk lines, slow headers, floods, drain, 100-continue, disconnect cancellation — on all 4 targets. |
 | Contracts | `sim` checkers | Conn, Coordination, BodyStream and Backend contracts, run against the sim doubles and against gaato/mttp's adapters |
-| Cross-layer gate | `conformance` | definition package → Router → `Endpoint::call` through `Client`; 200/400/401/403/404/405/413/415/500, retries, SSE, `when_endpoint`, OpenAPI |
-| Corpora | `conformance` | SSE, http-state cookies, WPT URL, form decoding, router path matching, **h1 smuggling and split-read corpus**, ECMA pattern translation, `$ref` resolution |
+| Cross-layer | tests of `endpoint`, `endpoint/testkit`, `router` and `openapi` | definition package → Router → `Endpoint::call` through `Client`; declared errors and refusals, SSE, `when_endpoint`, OpenAPI documents and their `$ref`s |
+| Corpora from other projects | `conformance` | HTTP/1 (llhttp, WPT), SSE, http-state cookies, WPT URL and form decoding, URLPattern, Structured Fields |
+| Own corpora | the package they test | HTTP/1 smuggling and split reads (`h1`), route matching (`router`), ECMA pattern translation (`schema`) |
 | Sockets | gaato/mttp packages (native, wasm) | loopback, verified and nested TLS, proxy, coding and upload suites; listener; adversarial probes against `serve` |
-| JS | gaato/mttp (js) | Node host-shim tests, Lambda empty-body POST, `scripts/browser_gate.mbtx` |
+| JS | gaato/mttp (js) | Node tests of `fetch` and the host shims, Lambda empty-body POST; the Workers entry on workerd (`examples/fetch/workers`) |
 | End to end | `examples` | `get` (status, headers, gzip and br bodies on native and wasm), `serve` with curl (keep-alive 200; 20 KiB header → 431; CL+TE → 400), `fetch` |
 | Release | CI | `--deny-warn` on all targets; resolver gate; per-target test counts; mbti equality; coverage ledger |
 | Interop | `interop` (daily, canary.yml) | The client against nginx, Caddy and Apache over HTTP/1.1 and TLS, native and js under Node, Bun and Deno; the server under curl, Go, httpx, Node, Bun, Deno and raw-socket smuggling probes, directly and behind the three as reverse proxies. Images pinned by digest; expectations and known third-party quirks in `interop/cases.tsv` |
 
 ### 5.8 Versioning and release
 
-The rows on gaato/mttp 0.5 and 0.6 below date from the 2026-11-08 rebuild, when gaato/http was the lower layer, and keep the names of their time; the modules now are gaato/mttp_core, gaato/mttp and gaato/mttp_digest (§0.0). Facts the rules rest on (F26–F33): moon selects, per module, the **highest of the declared minimums**. moon.mod accepts only plain `X.Y.Z` minimums. All 0.x and 1.x versions share one compatibility set; only a new path (`/v2`) can coexist. Deprecation is module-wide and advisory, and does not affect selection; there is no per-version yank. Workspace members override requirements.
+Facts the rules rest on (F26–F33): moon selects, per module, the **highest of the declared minimums**. moon.mod accepts only plain `X.Y.Z` minimums. All 0.x and 1.x versions share one compatibility set; only a new path (`/v2`) can coexist. Deprecation is module-wide and advisory, and does not affect selection; there is no per-version yank. Workspace members override requirements.
 
 | Rule | Why |
 |---|---|
 | A patch or security fix reaches dependents only when they raise their minimum. Every gaato dependent raises it in the same train. | MVS never upgrades on its own (F26). |
-| **Flag-day rule for gaato/mttp 0.6.** It is published in the same release train as the SDK re-releases (openai, anthropic, github) and their consumers, never ahead of them. openai, anthropic, github and sdk-runtime depend only on gaato/mttp 0.5, and 0.5 and 0.6 are one compatibility set: once anything in a graph requires 0.6, every 0.5-only library in it breaks. | One compatibility set (F28). |
-| No breaking 0.x release is "contained". A later breaking gaato/mttp minor is a new flag day for every module that imports it. | F28 |
-| **Old-stack graphs are frozen.** Graphs that hold gaato/mttp ≤ 0.5, mttp_async ≤ 0.5, sdk-runtime, requesto ≤ 0.2 or discord ≤ 0.13 get no further releases on those lines; they keep resolving as they do today and cannot be combined with the new stack. | §0.1 (G-06 option (b)); F35 |
-| mttp and mttp_async are versioned independently. They share only gaato/mttp, so neither needs the other's minor (the F29 hazard is gone). | Principle 8 (b) |
-| `gaato/mttp/v2` and `gaato/mttp/v2` are the escape hatches. | Only a new path coexists (F28). |
+| **A breaking 0.x minor is a flag day** for every module that imports the one that broke: once anything in a graph requires it, every library in that graph written for the older minor breaks. It is published in one release train with the re-releases of its dependents, never ahead of them. | One compatibility set (F28). |
+| **Old-stack graphs are frozen.** Graphs that hold gaato/http ≤ 0.5, gaato/http-async ≤ 0.5, sdk-runtime, requesto ≤ 0.2 or discord ≤ 0.13 get no further releases on those lines; they keep resolving as they do today and cannot be combined with the new stack. | §0.1 (G-06 option (b)); F35 |
+| Each module has its own version, and declares the minimum of the others it needs. | Principle 8 (b) |
+| `gaato/mttp_core/v2` and `gaato/mttp/v2` are the escape hatches. | Only a new path coexists (F28). |
 | **Resolver gate:** each published module is resolved and built from a scratch consumer outside moon.work; the gate also checks that using an experimental package from outside requires the opt-in. A version is bumped whenever moon.mod imports change. | Workspace members hide real resolutions (F30). |
-| Deprecate a module only after its last gaato dependent moved; publish nothing to it afterwards. gaato/mttp and mttp_async are **not** deprecated: their 0.6 is the future of the same path. | F27 |
-| No moon.mod lists `gaato/mttp-gen`. | F51 |
+| Deprecate a module only after its last gaato dependent moved; publish nothing to it afterwards. | F27 |
+| No consumer's moon.mod lists `gaato/mttp_schemagen`. | F51 |
 | **A release is a tag.** Pushing `<module>-v<version>` (a release module of `scripts/modules.tsv`, at its moon.mod version, on a commit of main) is the owner's approval: `.github/workflows/release.yml` runs the full gates, then `scripts/release.mbtx publish <module>` publishes that module alone, built outside the workspace, and the workflow creates the GitHub Release from the module's CHANGELOG section. A real publish needs `MTTP_RELEASE_TAG` to name that tag, which only the workflow sets. A module is tagged after the versions it imports are published. | Every publish has passed the full gates on the tagged commit, and its run records them; a dependency resolves from the registry as it will for a consumer (F30). |
 
 ### 5.9 Naming
@@ -1481,15 +1511,20 @@ Module-level allowed imports live in `scripts/modules.tsv`; the gates read it, s
 
 | Gate | Checks |
 |---|---|
-| `architecture_gate` | gaato/mttp_core imports no module and no `core/async*` or `core/compress*` package, and contains no `extern` and no `async test`. gaato/mttp_digest imports only gaato/mttp_core, moonbitlang/x and core; gaato/mttp only gaato/mttp_core, core and the codec modules. The engines never import codings. `moonbitlang/async` is forbidden everywhere. `internal/control` has no `async fn`, `mut` or `Ref`. `allow-experimental-packages` is always a list. |
+| `architecture_gate` | gaato/mttp_core imports no module and no `core/async*` or `core/compress*` package, and contains no `extern` and no `async test`. gaato/mttp_digest imports only gaato/mttp_core, moonbitlang/x and core; gaato/mttp only gaato/mttp_core, core and the codec modules; gaato/mttp_ng only those two and core. The engines never import codings. `moonbitlang/async` is forbidden everywhere. `internal/control` has no `async fn`, `mut` or `Ref`. `allow-experimental-packages` is always a list. |
 | `runtime_gates` | No public mbti of any module names a runtime type. gaato/mttp_core produces identical mbti on all four targets. Test counts per package and target are pinned. |
 | `test_layout` | `%async` appears only in `mttp_core/src/driver/intrinsics.mbt`. No production package imports `driver`, `sim` or `testing`. |
 | `bounds_check` | Every RESOURCE_BOUNDS row names an existing test; wire and decoded bytes are separate rows. |
 | `resolver_gate` | The library modules resolve and build from a scratch consumer outside moon.work; an experimental package needs the consumer's opt-in. |
-| `type_contracts` | Compile-fail fixtures from an external package: a Streaming endpoint refuses a Buffered request; `as_both` refuses streaming readers. |
+| `coverage_report` | Every uncovered file has a row in TEST_COVERAGE.md whose budget covers it. |
+| `check_schemagen`, `gen_* --check` | Generated sources match their generators byte for byte. |
+| `readme_check`, `templates_gate`, `docs_audit` | The root documents, the application templates and the module pages stay true to the code. |
+| `gate_selftest` | The gates fail when they should, on a small copy of the workspace. |
+| `ng`, `ng-h2` (`scripts/gates.sh ng`, not in `full`) | gaato/mttp_ng, where its system libraries are installed. |
 | `interop` (`scripts/gates.sh interop`, not in `full`) | Third-party implementations, not mttp's own, on the other end: each case passes, or fails as `interop/cases.tsv` records with the third party's reason. A container engine and the network make it a daily canary job rather than a PR gate. |
 
-`scripts/*.mbtx` move to core/async's `fs` and shell APIs. A `.mbtx` script cannot set the experimental opt-in (front matter accepts `import` and `permission` only), so up to MoonBit 0.10.22 it ran with the experimental warning on stderr, which `scripts/gates.sh` filtered; later toolchains print none. The release helper is `scripts/release.mbtx` too (`bump`, `note`, `check`, `publish --dry-run` for every module, and `publish [--dry-run] <module>`, whose real publish runs only in the release workflow, §5.8); only `gates.sh` stays bash, because it runs `moon` itself on every toolchain including nightly and runs npm. The shared `docs_audit.mbtx` was the last script on moonbitlang/async 0.22.5; it moved in every gaato repository on 2026-11-10, and the gate has no exemption left.
+The scripts use core/async's `fs` and shell APIs. The release helper is `scripts/release.mbtx` too (`bump`, `note`, `check`, `publish --dry-run` for every module, and `publish [--dry-run] <module>`, whose real publish runs only in the release workflow, §5.8); only `gates.sh` stays bash, because it runs `moon` itself on every toolchain including nightly and runs npm.
+
 ## 6. sttp/tapir concept map
 
 | sttp / tapir concept | mttp home, or the reason it is omitted |
@@ -1549,139 +1584,6 @@ Module-level allowed imports live in `scripts/modules.tsv`; the gates read it, s
 | AsyncAPI | omitted for now **[needs-user-input]** |
 | per-integration modules (zio, cats, circe, ...) | omitted: one runtime, one JSON |
 
-
-## 7. Implementation plan
-
-The tiers of the 2026-10-24 design (v0.1 client half, v0.2 requesto parity, v0.3 experimental endpoint layer, v0.4 OpenAPI) were all implemented on PR #2 and stay in scope; what changes is the module layout and the order of review. "Later, on demand" stays as it was: WebSockets, a multipart reader and endpoint multipart input, static files, 406 negotiation, OAuth2/OIDC, a docs UI, a caching backend, request compression, file bodies, mttp-gen, a public sync client half, HTTP/2, AsyncAPI.
-
-### 7.1 The PR stack
-
-Each PR branches from the previous one, stays at about 5k changed lines or fewer, and passes `scripts/gates.sh full` on its own. A PR merges after its gates pass and its Codex review findings are resolved. "Bounds" lists the RESOURCE_BOUNDS rows the PR must register, each naming a test that drives the structure to its limit and one past it.
-
-| # | Scope | Bounds to register |
-|---|---|---|
-| 1 | This design, CONTRACT.md | — |
-| 2 | Workspace and gates: `moon.work` (http, http-async, mttp, mttp_digest, conformance, examples), module skeletons, scripts ported to core/async, `scripts/modules.tsv`, CI and release for four modules, the experimental opt-in probe; empty RESOURCE_BOUNDS.md and TEST_COVERAGE.md skeletons so `bounds_check` runs from the start | — |
-| 3 | `http/rt`, `http/driver`, `http/sim` | Driver steps per run, unwind rounds, timer callbacks per run, cleanup steps per round; generator size clamps |
-| 4 | `http` root vocabulary, `Backend`, `SendOptions`/`BodyTiming` | `read_bounded`; StreamBody declared length; `form_urldecode` pairs (256) |
-| 5 | `http/h1` with the struct API and the smuggling and split-read corpus | head bytes and fields (16 KiB, 100); chunk-size line (4 KiB); trailer bytes and fields (16 KiB, 100) |
-| 6 | `http/internal/control` and the h1client core (pool, slots, wire, body, deadlines) with sim tests | idle pool (256 total, 4 per origin, 10 s) and origin index; active-connection caps and queued waiters; 64 KiB reads and writes; buffered **wire** bytes (`Exchange.max_bytes`, `ClientConfig.max_body_bytes`); response head/chunk/trailer ingestion through `h1.Limits` |
-| 7 | h1client proxy, CONNECT, NO_PROXY, uploads and early responses | CONNECT answer ingestion; TLS layers (one origin, at most one proxy) |
-| 8 | `http/h1server`, `ServerLimits`, hostile-input tests over sim (slow heads, floods, drain, 100-continue, disconnect cancellation) | server heads (16 KiB) and accepted connections (256); read-ahead and 64 KiB writes; drain (64 KiB); header/body/handler/drain durations; adapter body ceiling (1 MiB) |
-| 9 | mttp `jsonkit`, `sse`, `multipart`, `cookie`, `internal` | SSE event (16 MiB); cookie entries (50/3000), name/value and attribute bytes (4096/1024), lifetime (400 days); multipart boundary scan |
-| 10 | mttp `client` (loop, wrappers, `from_fn`, Retry-After and Link), `client/retry`, `testing` | buffered **decoded** bytes (64 MiB); diagnostic excerpt (1 MiB); line reader (1 MiB); call duration (`timeout_ms`, `total_ms`) |
-| 11 | mttp `client/ratelimit`, `client/cookies`, FollowRedirects config, Paginator | redirect hops (10); server-specified waits (1 hour); paginator collection; rate-limit state sweeps (rate × lifetime row) |
-| 12 | mttp `schema` | JSON nesting (128); recursive codec depth (128); pattern compilation limits; union cases (1–64); form pairs |
-| 13 | mttp `endpoint` + `endpoint/testkit`, with the `Body::Empty`-first fix and its regression test | endpoint body limit (1 MiB); query pairs (256); reported issues (100) |
-| 14 | mttp `router`, `apispec`, `openapi` | path segments (64); OpenAPI traversal (128 edges, 100 000 nodes) |
-| 15 | http-async `runtime` (+ VirtualClock), `conn` and socketconn, `codings` with `Decompress` and `compress` | decoder stages (5); decoded output per pull (64 KiB); codec windows; encoder output per pull (64 KiB); Accept-Encoding negotiation (16 KiB, 128 entries); VirtualClock `settle` rounds |
-| 16 | http-async `backend` (native, wasm, js), socket integration tests, `examples/get` | JS upload buffer (16 MiB); JS delivery slices (64 KiB) and empty host chunks (1024) |
-| 17 | http-async `server`, `fetch`, `hosts` with the Lambda empty-body fix (`undefined` when the event has no body); `examples/serve`, `examples/fetch` | fetch request body (1 MiB); fetch delivered chunks and empty-input budget; Lambda buffering (1 MiB / 4 MiB) |
-| 18 | `mttp_digest`, `conformance`, `benchmarks`, the coverage ledger, `release.mbtx check` dry runs for all four modules | Digest challenge (16 KiB) and nonce origins (16) |
-
-TEST_COVERAGE.md rows (uncovered lines with their reason) are added by each PR for its own packages; PR 18 closes the ledger with the full native coverage run.
-
-### 7.2 Per-component decisions
-
-| Component | Decision | Reason |
-|---|---|---|
-| model → http root | move | 68 tests and the WPT URL conformance suite pass on 4 targets |
-| h1 codec | refactor | Strict syntax handling is right, but a tuple API does not suit a stable layer, and 13 tests are thin: add a smuggling and split-read conformance corpus |
-| conn, clock, driver, sim family | move | Small, contracts already in CONTRACT.md; the intrinsics exist in 0.10.20 |
-| internal/control | move | Pure, with property tests |
-| h1client, h1server | refactor and **rewrite the tests** | The logic is mature, but most behaviour was checked only by socket tests (53 and 31) against 5 and 6 portable ones; move them onto sim + Driver so they run on 4 targets |
-| mttp-net/h1, h1/client, h1/server, H1Backend duplicates, root facade, quick | delete | Duplicates, or replaced |
-| mttp/client | refactor | Backend and SendOptions move to gaato/http |
-| other mttp packages | move | Only the `@model` → `@http` import changes |
-| endpoint | move + fix | Review finding: check `Empty` before reading (`endpoint/input.mbt`) |
-| runtime (AsyncClock and the rest) | rewrite | Small, with a contract and 20 tests |
-| VirtualClock | port | discord uses it at about 230 sites |
-| TcpDialer, socketconn | rewrite | The old `@io.Reader`/`Writer` they used are gone in core/async |
-| server listener | rewrite | 226 lines; keep its tests |
-| codings | refactor + add the wrappers | Keep the 32 core tests |
-| fetch, hosts | port + fix | Port to core's js_async; review finding: `hosts/lambda.mjs` must pass `undefined` when there is no body |
-| mttp_digest | keep | — |
-
-## 8. Migration and release
-
-### 8.1 Consumer migration
-
-Done inside the approved plan, in isolated migration worktrees (`/var/tmp/mttp-handoff-20261025/*-migration`); the consumers' own working copies are not touched.
-
-| Consumer | Change |
-|---|---|
-| **mbt-sdk** | The generator targets `@http` (gaato/http 0.6) and `@client` (§4.12). openai, anthropic and github move; each SDK owns its vendor retry preset (`stainless` for openai and anthropic). sdk-runtime is retired. The `mbt-sdk/http` and `http-async` directories are removed once nothing uses them. |
-| **codex-protocol** | `@sdkjson` → `gaato/mttp/jsonkit`. |
-| **jsonrpc-async, codex-app-server** | Onto core/async; apply principle 9 if their APIs should survive (they expose `TaskGroup` and reader/writer types today). |
-| **discord** | `ListenError`; `@server.serve` for the interactions listener; VirtualClock from http-async; the experimental opt-in for h1server/h1client users; `@http.Method` replaces moonbitlang/async's `RequestMethod`; see the table below. |
-| **discord_voice, discord-cli** | Re-released on the new discord and core/async. |
-| **kbbi, nekosama, profile-readme** | Onto mttp + http-async. |
-| **requesto** | Last release: deprecation notice and a feature-by-feature migration map (without `quick`, which no longer exists). |
-
-gaato/http 0.5 → gaato/http 0.6 + gaato/mttp:
-
-| gaato/http 0.5 | Now |
-|---|---|
-| `Request{http_method : String, ..}` (mutable headers), `Response{.., body : Bytes}` | `@http.Request{meth : Method, ..}` (immutable headers, attributes), `@http.Response` with a pull `Body`; buffered reads through `@client.as_bytes()` |
-| Url, UrlError, ipv6, utf8, percent/form/date helpers, `is_idempotent`, `append_query`, `retry_after_ms`, `parse_link_next` | `@http` (is_idempotent no longer trusts a header alone) |
-| Body / StreamBody / BodyStream / TakenStream | `@http.Body` / `StreamBody` / `BodyStream` (take-once inside StreamBody) |
-| Transport (send, send_stream), Middleware, send_with | `@http.Backend` (one send + SendOptions), wrappers, `@client.from_fn` |
-| follow_redirects, RedirectHop, plan_redirect | `@client.FollowRedirects` + `RedirectConfig` |
-| HttpError, RedirectError, Phase | `@http.TransportError(kind, phase, detail)` |
-| clock, sync, random | `@rt` (same names, new trait identity) |
-| mock.FakeClock / FakeTransport | `@sim.FakeClock` / `@testing.BackendStub` |
-| cookie, multipart, retry, sse | `@cookie` + `@client/cookies`, `@multipart`, `@client/retry`, `@sse` + `as_sse` (all in mttp) |
-
-gaato/http-async 0.5 → 0.6:
-
-| 0.5 | 0.6 |
-|---|---|
-| AsyncTransport (send / send_stream) | `@backend.AsyncBackend` (one type for native, wasm and js) |
-| DeadlineTransport | dropped: `timeout_ms` + Client `total_ms` |
-| AsyncClock, ClockTimer, SemaphoreGate, with_timeout_opt; mock.VirtualClock, NoQuiescence | `@runtime`, same constructor forms |
-| content_coding / content_decoder | `@codings` (+ `Decompress`, `compress`) |
-
-gaato/sdk-runtime → gaato/mttp/client:
-
-| sdk-runtime | mttp |
-|---|---|
-| `Client::new(transport, clock, base_url, default_headers, auth, retry, limiter, middleware, observer, random, timeouts)` | `@client.Client::new(backend, clock, base_url?, headers?, timeout_ms?, max_body_bytes?, read_idle_ms?, timer?, retry?, limiter?, total_ms?, observer?, random?)`; auth becomes a default header; middleware a Backend wrapper |
-| `Timeouts{timer, attempt_ms, total_ms}` | `timer?`, `timeout_ms?`, `total_ms?` with the rules of §4.4 |
-| send / send_json / send_stream; accept hook; body thunk | `RequestPlan::send` with `as_bytes` / `as_json` / `as_stream`; `ResponsePlan::map`/`map_ok`; `body_fn` |
-| SdkError::Transport / Status / RateLimited / Decode / Config | `TransportError` (raised) / `ResponseFailure` values / `InvalidRequest` |
-| RetryPolicy, RetryDecider, RetryContext; RateLimiter, WindowLimiter and friends; Paginator; json | `@client` (typed `decide_retry`), `@client/ratelimit`, `@client.Paginator` (Result-based), `@jsonkit` |
-
-requesto 0.2 → mttp: `Response.url`/`history` from the `redirect_history` attribute; retries from the observer; Digest from `gaato/mttp_digest`; cookies from `client/cookies`; `steps`/`on_request`/`on_response` as Backend wrappers (they run per attempt) and the observer; MockTransport as BackendStub or Router-as-Backend; `sse(idle_timeout)` as `as_sse` + `read_idle_ms`; RequestoError as TransportError + ResponseFailure.
-
-discord 0.13 → next:
-
-| discord 0.13 | next |
-|---|---|
-| `http.Client(transport? : &@gaato/http.Transport)`; the sdk-runtime Client | `backend? : &@http.Backend`; `@client.Client` |
-| `request_timeout_ms`, `max_connections`, `MAX_RESPONSE_BODY_BYTES` | Client `timeout_ms`; `ClientConfig.max_idle_per_origin`; Client `max_body_bytes` (+ the engine ceiling) |
-| `DiscordHttpError::{Transport, Timeout}(phase~ : @gaato/http.Phase, ..)` | `phase~ : @http.Phase` (public break) |
-| DiscordRetry over SdkError | a `decide_retry` function over `AttemptResult` |
-| `REPLAY_SAFE_HEADER` + ClosedGate header stripping | `@http.replay_safe`; ClosedGate as a `from_fn` wrapper raising `Kind::Closed` |
-| telemetry from `Attempt.body` | a per-call bounded excerpt recorded through an explicit private annotation |
-| `pub using @ahttp {type RequestMethod}` | `@http.Method` |
-| endpoint_http (stock parser) | a signed Endpoint served by `@server.serve` with discord's limits (1 MiB, 5 s, 5 s, 256) and `handler_timeout_ms = None` |
-| JS facade and host adapters | `fetch_handler(handler)(req, background)` + the `hosts` shims |
-| re-exported `ServerConfigError` with Bind | `ListenError`; qualified constructors rewritten |
-| `@simclock.VirtualClock(..)`, `NoQuiescence` | `@runtime`, same constructor form |
-| gateway websocket | discord's own, now on core/async |
-
-### 8.2 Release train
-
-**Every step below is an external operation and needs the owner's go-ahead at the time.** Nothing in §7.1 publishes. Since 2026-11-12 a module's go-ahead is pushing its release tag (§5.8).
-
-1. Publish the four modules in one train: gaato/http 0.6.0, gaato/http-async 0.6.0, gaato/mttp 0.1.0, gaato/mttp_digest 0.1.0. Before that: resolver gate green, `release.mbtx check` dry runs green, and the SDK and discord migrations green against the candidates as workspace members.
-2. Publish openai, anthropic and github in the same train or immediately after (flag-day rule, §5.8).
-3. discord → discord_voice → discord-cli.
-4. kbbi, nekosama, profile-readme.
-5. requesto's last release.
-6. `moon deprecate` sdk-runtime and requesto. Never gaato/http or http-async.
-
-PR #2 is closed with a link to the stack when the stack is opened; its branch `ccr-eae554e2-r0xapl-u1` stays for reference.
 ## 9. Decision log
 
 The log of 2026-10-24, with statuses updated by §0.1. Ids are kept so that §10, §11 and PR #2's history stay readable; the "Decision" column keeps its original wording, and the status says what replaced it.
@@ -1698,7 +1600,7 @@ The log of 2026-10-24, with statuses updated by §0.1. Ids are kept so that §10
 | M-08 | Monorepo with moon.work, plus the resolver gate, manifest-vs-index ledger, per-target test counts and paired-runtime mbti diff. | proposed | Workspace overrides hide real resolutions (F30). |
 | M-09 | mttp ↔ mttp-net compatibility rule: option 1 (each mttp minor compiles the previous mttp-net minor) or option 2 (mttp-net patch per mttp minor). | resolved: mttp and http-async share only gaato/http (§0.1) | Lockstep cannot be enforced (F29, R-07). |
 | M-10 | Reserve `gaato/mttp/v2` as the escape hatch. | decided; `gaato/http/v2` reserved too | Only a new path coexists (F28). |
-| M-11 | Publish gate: mttp 0.1 and mttp-net 0.1 are published only after discord REST and openai pass against them as moon.work path members. | decided, extended to the four-module train (§8.2) | Under F28 every API fix found while porting would otherwise be a breaking 0.2. |
+| M-11 | Publish gate: mttp 0.1 and mttp-net 0.1 are published only after discord REST and openai pass against them as moon.work path members. | decided, extended to the four-module train | Under F28 every API fix found while porting would otherwise be a breaking 0.2. |
 | E-01 | `TransportError(kind~, phase~, detail~)` with `#non_exhaustive Kind`; Int limits. | proposed | Extensible without breaking matches (F3); one integer type at every seam (I-14). |
 | E-02 | `ResponseError` + `InvalidRequest`; SdkError dissolves; SDK signatures become open-raising. | superseded: `ResponseFailure` values; `InvalidRequest` kept (§4.4) | CM-12; sttp ResponseException. |
 | E-03 | Declared errors: classify + per-variant codecs; same-status variants tried in order; no serve_result. | superseded: declared errors are `Result` values (§4.7) | Verified (SC-04); serve_result had no consumer (S-13). |
@@ -1749,16 +1651,16 @@ The log of 2026-10-24, with statuses updated by §0.1. Ids are kept so that §10
 | A-03 | mttp-net/server never ships without `h1`. Until discord's endpoint_http adopts `h1`, it sits behind a header-limiting proxy, and discord's README says so. | decided: the server engine parses only with `h1` | RT-05; F36–F38 apply to endpoint_http today. |
 | G-01 | SDK phases: phase 1 mechanical retarget (§4.12); phase 2 opt-in after v0.3/v0.4. | proposed | CM-02, CM-04. |
 | G-02 | No forward shim. Default (d): clocks are new traits and mixed graphs pass two clocks. Optional gaato/http 0.5.1 `bridge` package for mixed graphs. Alternative (a): `mttp/clock` re-exports gaato/http 0.5.0's traits until a later minor. | decided (§0) | A forward 0.5.1 shim is inert unless something requires it (F33). |
-| G-03 | discord 0.14 as in §8.6 (including the DiscordHttpError phase type and the client options); interactions server onto `h1` at Stage 3 (Q9 (c)) or Stage 4. | superseded: discord moves once, onto the new stack and core/async together (§8.1) | CM-05, CM-06, CM-10. |
+| G-03 | discord 0.14 (including the DiscordHttpError phase type and the client options); interactions server onto `h1` at Stage 3 (Q9 (c)) or Stage 4. | superseded: discord moves once, onto the new stack and core/async together | CM-05, CM-06, CM-10. |
 | G-04 | Retirement by advisory deprecation; no yanks; security via patches plus raised minimums. | proposed | F26, F27. |
-| G-05 | Stage R train list (§8.1), including discord-cli and kbbi if migrated. | superseded: Stage R happens with the rebuild (§0.1) | RT-03, CM-10; registry index. |
+| G-05 | Stage R train list, including discord-cli and kbbi if migrated. | superseded: Stage R happens with the rebuild (§0.1) | RT-03, CM-10; registry index. |
 | G-06 | Old-stack graphs at Stage R: (a) an http-async 0.5.x patch on core async, or (b) frozen pre-R. | decided: (b), old-stack graphs frozen (§5.8) | F35; http-async's API names no runtime type; F26. |
-| G-07 | Published consumers kbbi and discord-cli join the plan; kbbi migrates or stays on the 0.4 stack. | decided: both migrate (§8.1) | Registry index: kbbi 0.1.6 and discord-cli 0.1.8. |
-| G-08 | discord breaks twice (0.14 at Stage 2, again at Stage R) rather than once. | resolved: discord breaks once (§8.1) | The REST move need not wait on a toolchain. |
+| G-07 | Published consumers kbbi and discord-cli join the plan; kbbi migrates or stays on the 0.4 stack. | decided: both migrate | Registry index: kbbi 0.1.6 and discord-cli 0.1.8. |
+| G-08 | discord breaks twice (0.14 at Stage 2, again at Stage R) rather than once. | resolved: discord breaks once | The REST move need not wait on a toolchain. |
 | N-01 | Naming rules (§5.9). | proposed | — |
 | N-02 | Adapters set `remote_addr` and `background`; the Workers shim also sets `env`; handlers read them through `attribute`. | proposed | SC-07, RT-08. |
 | N-03 | HTTP/1.1 only; TLS and HTTP/2 via a front proxy. | superseded: gaato/mttp's engines stay HTTP/1.1, and gaato/mttp_ng has HTTP/2 and HTTP/3 engines of our own, client and server, on native, with TLS of its own for ALPN (2026-11-23); gaato/mttp_curl, a client over libcurl (2026-11-22), was removed before any release (2026-11-26) | — |
-| V-01 | Staged tiers v0.1 → v0.4 (§7). | superseded: all tiers in mttp 0.1; review order by the PR stack (§7) | S-01, S-07. |
+| V-01 | Staged tiers v0.1 → v0.4. | superseded: all tiers in mttp 0.1; review order by the PR stack | S-01, S-07. |
 
 ## 10. Verified facts and refuted assumptions
 
@@ -1905,7 +1807,6 @@ Corrections to the previous draft (from the final critique, each checked against
 | "Stage 0 creates the mttp repo" | it exists, empty | F64 |
 | "The consumers are discord, the SDKs, codex-protocol and requesto" | kbbi and discord-cli are published consumers too | F56 |
 
-
 ## 11. Risks
 
 | # | Risk | Mitigation |
@@ -1932,13 +1833,7 @@ Corrections to the previous draft (from the final critique, each checked against
 
 ## 12. Open questions
 
-Answered: Q1–Q4, Q6–Q8, Q11 and Q12 in §0.2; Q3 again, Q5, Q6, Q14, Q15 and Q16 by §0.1 (no facade; mttp and http-async share only gaato/http; `gaato/http-async`; discord breaks once; old-stack graphs frozen; kbbi and discord-cli migrate). Q9 is moot: discord's interactions listener moves to `@server.serve` over `h1server` in the train. Q13 is answered by §5.8: sdk-runtime and requesto are deprecated, gaato/http and http-async are not.
-
-Closed on 2026-11-11 (§0.0): SDK phase 2 (declined), AsyncAPI (declined), an endpoint core without the client (declined), the OpenAPI version (3.1 now, 3.2's fields typed).
-
-Waiting on outside facts, each saying what it waits for:
+Each waits on an outside fact and says which:
 
 1. **OpenAPI 3.2 output as the default**: until openapi-generator (swagger-parser) reads 3.2; Redoc, Swagger UI and Scalar already do (F71). The move renames `x-oai-itemSchema` to `itemSchema` and sets the version; 3.2 output becomes available as an option first.
-2. **WebSockets**: no longer waiting. On 2026-11-15 the owner chose an implementation of our own, a codec without I/O in gaato/mttp_core verified with the Autobahn TestSuite, instead of core/async's websocket, which still lacks receive bounds, mask-direction checks, strict UTF-8 and a full close handshake (core#4617 open, F69). X-06 and §5.4 are rewritten when the work starts; AsyncAPI stays out until then.
-3. **An HTTP/2 engine of our own**: closed on 2026-11-23. gaato/mttp_ng binds OpenSSL itself for ALPN instead of waiting for core/tls (F67), and has HTTP/2 and HTTP/3 engines, client and server (§0.0).
-4. **Upstream**: a new core issue proposing a runtime-independent HTTP vocabulary (referencing #4613 and #4686), and a report that core/async/http mishandles status lines without a reason phrase, which core's review does not cover. Both go out after the owner reads the drafts; the head bound and CL+TE are already core's P0-2.
+2. **Upstream**: a new core issue proposing a runtime-independent HTTP vocabulary (referencing #4613 and #4686), and a report that core/async/http mishandles status lines without a reason phrase, which core's review does not cover. Both go out after the owner reads the drafts; the head bound and CL+TE are already core's P0-2.
