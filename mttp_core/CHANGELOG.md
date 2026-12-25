@@ -7,6 +7,13 @@ never does.
 
 ## [Unreleased]
 
+### Fixed
+
+- Multipart endpoints declared as top-level values work on js with MoonBit
+  1.0.0-rc3. The compiler could initialize `multipart_body`'s body location
+  after the endpoint that uses it, and serving or documenting that endpoint
+  threw a `TypeError`.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added

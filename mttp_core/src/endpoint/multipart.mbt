@@ -256,6 +256,15 @@ fn multipart_issues(
 }
 
 ///|
+/// Kept out of the generic `multipart_body`: MoonBit 1.0.0-rc3 on js can
+/// initialize a constant from a generic function after a top-level value that
+/// calls it, so an endpoint declared with `let` read `undefined` here.
+let multipart_location : Location = Body(
+  media_type="multipart/form-data",
+  streamed=false,
+)
+
+///|
 /// A typed multipart/form-data input. Unrecognized names are ignored, duplicate
 /// declared names fail. Framing failures become 400; all bound overflows 413.
 /// Client encoding draws a fresh boundary and transfers file streams once.
@@ -265,11 +274,7 @@ pub fn[T] multipart_body(
   max_header_bytes~ : Int32 = 16384,
   max_part_bytes~ : Int32 = 16777216,
 ) -> Input[T] {
-  let a = atom(
-    Body(media_type="multipart/form-data", streamed=false),
-    "body",
-    codec.schema_,
-  )
+  let a = atom(multipart_location, "body", codec.schema_)
   {
     atoms: [a],
     decode: head => {
