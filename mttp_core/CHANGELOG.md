@@ -7,14 +7,18 @@ never does.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-25
+
 ### Fixed
 
-- Endpoints declared as top-level values work on js with MoonBit 1.0.0-rc3.
-  The compiler could initialize a constant of a generic function, such as
-  `multipart_body` or `sse_body_out`, after the endpoint that uses it. Serving
-  or documenting a multipart endpoint then threw a `TypeError`, an SSE
-  endpoint could lose its media type, and generated documentation could lose
-  the descriptions of 400, 406 and 101 responses.
+- Endpoints declared as top-level values work on js in release builds with
+  MoonBit 1.0.0-rc2, and in debug and release builds with 1.0.0-rc3. The
+  compiler could initialize a constant of a generic function, such as
+  `multipart_body` or `sse_body_out`, after the endpoint that uses it
+  ([moonbit-docs#1445](https://github.com/moonbitlang/moonbit-docs/issues/1445)).
+  Serving or documenting a multipart endpoint then threw a `TypeError`, an
+  SSE endpoint could lose its media type, and generated documentation could
+  lose the descriptions of 400, 406 and 101 responses.
 
 ## [0.4.0] - 2026-12-16
 

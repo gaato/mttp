@@ -256,9 +256,11 @@ fn multipart_issues(
 }
 
 ///|
-/// Kept out of the generic `multipart_body`: MoonBit 1.0.0-rc3 on js can
-/// initialize a constant from a generic function after a top-level value that
-/// calls it, so an endpoint declared with `let` read `undefined` here.
+/// Kept out of the generic `multipart_body`: on js, MoonBit can initialize a
+/// constant from a generic function after a top-level value that calls it
+/// (1.0.0-rc2 in release builds, 1.0.0-rc3 in every build), so an endpoint
+/// declared with `let` read `undefined` here.
+/// https://github.com/moonbitlang/moonbit-docs/issues/1445
 let multipart_location : Location = Body(
   media_type="multipart/form-data",
   streamed=false,
